@@ -1,0 +1,61 @@
+source_id,country,source_name,source_type,url,language,priority,monitoring_method,notes,active
+REG-FAIRWORK,区域,Fairwork,研究机构,https://fair.work/,英语,高,RSS/定向检索,各国平台劳动条件比较,1
+REG-ILO,区域,International Labour Organization,国际组织,https://www.ilo.org/,多语种,高,RSS/定向检索,平台劳动统计、全球劳动标准；官网有Cloudflare防护，优先用Google News site:ilo.org定向检索,1
+REG-ECONOMY,区域,e-Conomy SEA,行业研究,https://economysea.withgoogle.com/,英语,中,定期网页检查,区域数字经济市场规模及行业趋势,1
+REG-ITUC,区域,International Trade Union Confederation,国际工会组织,https://www.ituc-csi.org/,多语种,中,定向检索,全球工会与平台劳动者集体协商议题,1
+KH-ILO,柬埔寨,ILO Cambodia,国际组织,https://www.ilo.org/country/cambodia,英语,高,RSS/定向检索,平台劳动调查、社会保障和劳动治理,1
+KH-MLVT,柬埔寨,Ministry of Labour and Vocational Training,政府部门,https://www.mlvt.gov.kh/,高棉语/英语,高,Google News 定向检索（site:域名）,劳动政策、职业培训及劳动争议；官网未确认稳定RSS,1
+KH-NSSF,柬埔寨,National Social Security Fund,社会保障机构,https://www.nssf.gov.kh/,高棉语/英语,高,Google News 定向检索（site:域名）,社保参保、缴费及职业风险,1
+KH-CDC,柬埔寨,Council for the Development of Cambodia,政府机构,https://www.cdc.gov.kh/,高棉语/英语,中,Google News 定向检索（site:域名）,投资与平台经济相关政策、注册信息,1
+KH-KHMERTIMES,柬埔寨,Khmer Times,本土媒体,https://www.khmertimeskh.com/,英语,中,Google News 定向检索（site:域名）,柬埔寨本地英文新闻，劳动与平台议题线索,1
+USR-SRC-CAMBODIAINVESTMENTREVIEW-COM,柬埔寨,cambodiainvestmentreview.com,用户资料表来源候选,https://cambodiainvestmentreview.com,待识别,待评估,待接入；先人工检查RSS/API/robots与网站稳定性,用户资料表中出现1条链接。该域名已登记为候选来源，不代表已接入自动监测。,1
+USR-SRC-CAMBOJANEWS-COM,柬埔寨,cambojanews.com,用户资料表来源候选,https://cambojanews.com,待识别,待评估,待接入；先人工检查RSS/API/robots与网站稳定性,用户资料表中出现1条链接。该域名已登记为候选来源，不代表已接入自动监测。,1
+USR-SRC-CDC-GOV-KH,柬埔寨,cdc.gov.kh,用户资料表来源候选,https://cdc.gov.kh,待识别,待评估,待接入；先人工检查RSS/API/robots与网站稳定性,用户资料表中出现1条链接。该域名已登记为候选来源，不代表已接入自动监测。,1
+USR-SRC-ENGLISH-NEWS-CN,柬埔寨,english.news.cn,用户资料表来源候选,https://english.news.cn,待识别,待评估,待接入；先人工检查RSS/API/robots与网站稳定性,用户资料表中出现2条链接。该域名已登记为候选来源，不代表已接入自动监测。,1
+USR-SRC-IIS-FISIPOL-UGM-AC-ID,柬埔寨,iis.fisipol.ugm.ac.id,用户资料表来源候选,https://iis.fisipol.ugm.ac.id,待识别,待评估,待接入；先人工检查RSS/API/robots与网站稳定性,用户资料表中出现1条链接。该域名已登记为候选来源，不代表已接入自动监测。,1
+USR-SRC-JIANHUADAILY-COM,柬埔寨,jianhuadaily.com,用户资料表来源候选,https://jianhuadaily.com,待识别,待评估,待接入；先人工检查RSS/API/robots与网站稳定性,用户资料表中出现1条链接。该域名已登记为候选来源，不代表已接入自动监测。,1
+USR-SRC-KH-RAJAHTANNASIA-COM,柬埔寨,kh.rajahtannasia.com,用户资料表来源候选,https://kh.rajahtannasia.com,待识别,待评估,待接入；先人工检查RSS/API/robots与网站稳定性,用户资料表中出现1条链接。该域名已登记为候选来源，不代表已接入自动监测。,1
+USR-SRC-KHMERTIMESKH-COM,柬埔寨,khmertimeskh.com,用户资料表来源候选,https://khmertimeskh.com,待识别,待评估,待接入；先人工检查RSS/API/robots与网站稳定性,用户资料表中出现1条链接。该域名已登记为候选来源，不代表已接入自动监测。,1
+USR-SRC-LEXCOM-12348-GOV-CN,柬埔寨,lexcom.12348.gov.cn,用户资料表来源候选,https://lexcom.12348.gov.cn,待识别,待评估,待接入；先人工检查RSS/API/robots与网站稳定性,用户资料表中出现1条链接。该域名已登记为候选来源，不代表已接入自动监测。,1
+USR-SRC-NATLEX-ILO-ORG,柬埔寨,natlex.ilo.org,用户资料表来源候选,https://natlex.ilo.org,待识别,待评估,待接入；先人工检查RSS/API/robots与网站稳定性,用户资料表中出现1条链接。该域名已登记为候选来源，不代表已接入自动监测。,1
+USR-SRC-NORMLEX-ILO-ORG,柬埔寨,normlex.ilo.org,用户资料表来源候选,https://normlex.ilo.org,待识别,待评估,待接入；先人工检查RSS/API/robots与网站稳定性,用户资料表中出现3条链接。该域名已登记为候选来源，不代表已接入自动监测。,1
+USR-SRC-SOCIAL-PROTECTION-ORG,柬埔寨,social-protection.org,用户资料表来源候选,https://social-protection.org,待识别,待评估,待接入；先人工检查RSS/API/robots与网站稳定性,用户资料表中出现2条链接。该域名已登记为候选来源，不代表已接入自动监测。,1
+USR-SRC-STATISTA-COM,柬埔寨,statista.com,用户资料表来源候选,https://statista.com,待识别,待评估,待接入；先人工检查RSS/API/robots与网站稳定性,用户资料表中出现1条链接。该域名已登记为候选来源，不代表已接入自动监测。,1
+USR-SRC-TILLEKE-COM,柬埔寨,tilleke.com,用户资料表来源候选,https://tilleke.com,待识别,待评估,待接入；先人工检查RSS/API/robots与网站稳定性,用户资料表中出现1条链接。该域名已登记为候选来源，不代表已接入自动监测。,1
+USR-SRC-TRACXN-COM,柬埔寨,tracxn.com,用户资料表来源候选,https://tracxn.com,待识别,待评估,待接入；先人工检查RSS/API/robots与网站稳定性,用户资料表中出现1条链接。该域名已登记为候选来源，不代表已接入自动监测。,1
+TH-FAIRWORK,泰国,Fairwork Thailand,研究机构,https://fair.work/,英语,高,网页检索,平台劳动条件与平台评分研究,1
+TH-MOL,泰国,Ministry of Labour,政府部门,https://www.mol.go.th/en/,泰语/英语,高,Google News 定向检索（site:域名）+ 定期网页检查,劳动政策、平台劳动者保障与劳资关系,1
+TH-SSO,泰国,Social Security Office,社会保障机构,https://www.sso.go.th/,泰语/英语,高,Google News 定向检索（site:域名）+ 定期网页检查,社会保险制度及参保信息,1
+TH-NHRC,泰国,National Human Rights Commission of Thailand,政府机构,https://www.nhrc.or.th/,泰语/英语,高,Google News 定向检索（site:域名）,人权机构对骑手身份、劳动权利的意见；机构意见不等于法院判决,1
+TH-PARLIAMENT,泰国,Parliament of Thailand,立法机构,https://www.parliament.go.th/,泰语/英语,中,Google News 定向检索（site:域名）,平台劳动相关法案审议进度,1
+TH-RATCHAKITCHA,泰国,Royal Gazette (ราชกิจจานุเบกษา),法律公告,https://www.ratchakitcha.soc.go.th/,泰语,高,Google News 定向检索（site:域名）+ 定期网页检查,法律、法令与生效日期的官方公布渠道,1
+TH-PRD,泰国,Public Relations Department,官方新闻机构,https://www.prd.go.th/,泰语/英语,中,Google News 定向检索（site:域名）,政府政策官方新闻发布,1
+USR-SRC-CHANDLER-MORIHAMADA-COM,泰国,chandler.morihamada.com,用户资料表来源候选,https://chandler.morihamada.com,待识别,待评估,待接入；先人工检查RSS/API/robots与网站稳定性,用户资料表中出现1条链接。该域名已登记为候选来源，不代表已接入自动监测。,1
+USR-SRC-JIL-GO-JP,泰国,jil.go.jp,用户资料表来源候选,https://jil.go.jp,待识别,待评估,待接入；先人工检查RSS/API/robots与网站稳定性,用户资料表中出现1条链接。该域名已登记为候选来源，不代表已接入自动监测。,1
+USR-SRC-JUSTJOBSNETWORK-ORG,泰国,justjobsnetwork.org,用户资料表来源候选,https://justjobsnetwork.org,待识别,待评估,待接入；先人工检查RSS/API/robots与网站稳定性,用户资料表中出现1条链接。该域名已登记为候选来源，不代表已接入自动监测。,1
+USR-SRC-NHRC-OR-TH,泰国,nhrc.or.th,用户资料表来源候选,https://nhrc.or.th,待识别,待评估,已升级为正式官方源 TH-NHRC；保留原始候选记录备查,用户资料表中出现1条链接。,1
+USR-SRC-PARLIAMENT-GO-TH,泰国,parliament.go.th,用户资料表来源候选,https://parliament.go.th,待识别,待评估,已升级为正式官方源 TH-PARLIAMENT；保留原始候选记录备查,用户资料表中出现1条链接。,1
+USR-SRC-TH-MOFCOM-GOV-CN,泰国,th.mofcom.gov.cn,用户资料表来源候选,https://th.mofcom.gov.cn,待识别,待评估,待接入；先人工检查RSS/API/robots与网站稳定性,用户资料表中出现1条链接。该域名已登记为候选来源，不代表已接入自动监测。,1
+MM-ILO,缅甸,ILO Myanmar,国际组织,https://www.ilo.org/country/myanmar,英语,高,RSS/定向检索,劳动市场与劳动权利研究,1
+MM-BNIONLINE,缅甸,Burma News International,本土媒体,https://www.bnionline.net/,缅甸语/英语,中,Google News 定向检索（site:域名）,劳动者行动与本地新闻；站点robots禁止自动抓取，仅走搜索引擎定向检索,1
+MM-MOL,缅甸,Ministry of Labour Myanmar,政府部门,https://www.mol.gov.mm/,缅甸语/英语,中,Google News 定向检索（site:域名）/人工核验,劳动政策和法规；网站可用性需持续监测,1
+MM-MNA,缅甸,Myanmar News Agency,官方新闻机构,https://www.mna.gov.mm/,缅甸语/英语,中,Google News 定向检索（site:域名）,官方新闻发布；网站可用性需监测,1
+MM-MSWRR,缅甸,Ministry of Social Welfare Relief and Resettlement,政府部门,https://www.mswrr.gov.mm/,缅甸语/英语,中,Google News 定向检索（site:域名）,社会福利、救济与安置相关政策,1
+MM-ELEVEN,缅甸,Eleven Myanmar,本土媒体,https://elevenmyanmar.com/,英语/缅甸语,中,Google News 定向检索（site:域名）,本地劳动争议与骑手行动报道,1
+LA-ILO,老挝,ILO Lao PDR,国际组织,https://www.ilo.org/country/lao-peoples-democratic-republic,英语,高,RSS/定向检索,非正规就业与社会保障研究,1
+LA-LSSO,老挝,Lao Social Security Organization,社会保障机构,https://www.lsso.gov.la/,老挝语/英语,高,Google News 定向检索（site:域名）,社会保险制度及数字化服务,1
+LA-MLSW,老挝,Ministry of Labour and Social Welfare,政府部门,https://www.molsw.gov.la/,老挝语,高,Google News 定向检索（site:域名）,劳动与社会福利政策,1
+LA-KPL,老挝,Khaosan Pathet Lao (KPL),官方新闻机构,https://kpl.gov.la/,老挝语/英语,高,Google News 定向检索（site:域名）+ 定期网页检查,老挝通讯社官方新闻，已验证站点可访问；平台经济与劳动相关报道线索,1
+LA-NA,老挝,National Assembly of Lao PDR,立法机构,https://www.na.gov.la/,老挝语,中,Google News 定向检索（site:域名）,劳动与社保相关立法动态,1
+PH-DOLE,菲律宾,Department of Labor and Employment,政府部门,https://dole.gov.ph/,英语/菲律宾语,高,官方RSS直连（https://dole.gov.ph/feed/）+ Google News 定向检索,劳动咨询、劳动政策及执法动态；RSS已验证可解析,1
+PH-OSHC,菲律宾,Occupational Safety and Health Center,政府研究机构,https://oshc.dole.gov.ph/,英语,高,Google News 定向检索（site:域名）,职业安全、健康及骑手调查,1
+PH-SSS,菲律宾,Social Security System,社会保障机构,https://www.sss.gov.ph/,英语/菲律宾语,高,Google News 定向检索（site:域名）,社会保险参保和待遇,1
+PH-LTFRB,菲律宾,Land Transportation Franchising and Regulatory Board,监管机构,https://ltfrb.gov.ph/,英语,高,Google News 定向检索（site:域名）,网约车、配送与摩托车出租车平台运输监管,1
+PH-DOTR,菲律宾,Department of Transportation,政府部门,https://dotr.gov.ph/,英语,中,Google News 定向检索（site:域名）,交通与平台出行政策,1
+PH-PHILHEALTH,菲律宾,PhilHealth,社会保障机构,https://www.philhealth.gov.ph/,英语/菲律宾语,中,Google News 定向检索（site:域名）,健康保险与职业健康保障,1
+PH-RADIOPILIPINAS,菲律宾,Radyo Pilipinas (PBS),官方媒体,https://radyopilipinas.ph/,菲律宾语/英语,中,Google News 定向检索（site:域名）,政府电台劳动栏目，含平台劳动者政策报道,1
+VN-GOV,越南,Government of Viet Nam (English News),政府部门,https://news.gov.vn/,越南语/英语,高,Google News 定向检索（site:域名）,政府政策及行政法规英文发布,1
+VN-MOJ,越南,Ministry of Justice Legal Database,法律数据库,https://vbpl.vn/,越南语,高,Google News 定向检索（site:域名）,法律法规原文及效力状态,1
+VN-VSS,越南,Viet Nam Social Security,社会保障机构,https://vss.gov.vn/english/,越南语/英语,高,Google News 定向检索（site:域名）,社会保险法律实施与参保政策,1
+VN-MOLISA,越南,Ministry of Labour Invalids and Social Affairs,政府部门,https://molisa.gov.vn/,越南语/英语,高,Google News 定向检索（site:域名）,劳动、就业与社保主管部门，平台劳动政策线索,1
+VN-QUOCHOI,越南,National Assembly of Viet Nam,立法机构,https://quochoi.vn/,越南语/英语,中,Google News 定向检索（site:域名）,劳动与社保相关法案审议,1

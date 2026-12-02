@@ -1,0 +1,102 @@
+name: Daily six-country platform-work monitor
+
+on:
+  schedule:
+    - cron: '15 0 * * *' # 08:15 Asia/Kuala_Lumpur / Asia/Shanghai (UTC+8); GitHub cron may be delayed
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: six-country-monitor
+  cancel-in-progress: false
+
+env:
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  update:
+    # Avoid recursive runs triggered by the bot's own commit.
+    if: github.event_name != 'push' || github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Seed materials and source registry
+        run: python seed_v4_materials.py
+
+      - name: Seed historical events
+        run: python seed_history.py
+
+      - name: Seed verified baseline article
+        run: python seed_verified.py
+
+      - name: Fetch and deduplicate recent news
+        id: monitor
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          python monitor.py --days 7 2>&1 | tee monitor_run.log
+
+      - name: Rebuild web dashboard
+        if: always()
+        run: python build_dashboard.py
+
+      - name: Upload run logs and database
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: monitor-run-${{ github.run_id }}
+          path: |
+            monitor_run.log
+            data/monitor.sqlite3
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: Commit updated database and dashboard
+        if: always()
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data/monitor.sqlite3 docs/index.html
+          if git diff --cached --quiet; then
+            echo "No data changes to commit."
+            exit 0
+          fi
+          for i in 1 2 3; do
+            git commit -m "Update platform labour monitor data ($(date -u +%Y-%m-%d))" && break
+            echo "commit attempt $i failed; retry"; sleep 5
+          done
+          for i in 1 2 3; do
+            git pull --rebase --autostash || true
+            if git push; then echo "push ok"; break; fi
+            echo "push attempt $i failed; retry"; sleep 10
+          done
+
+      - name: Write run summary
+        if: always()
+        run: |
+          echo "## 采集运行摘要" >> "$GITHUB_STEP_SUMMARY"
+          if [ -f monitor_run.log ]; then
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            tail -40 monitor_run.log >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Fail job if collection failed
+        if: always() && steps.monitor.outcome == 'failure'
+        run: |
+          echo "::error::Monitor collection step failed; see monitor_run.log artifact and run summary."
+          exit 1
