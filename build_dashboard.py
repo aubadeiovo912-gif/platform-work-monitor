@@ -116,7 +116,7 @@ body{font-family:'Noto Sans SC','DM Sans',system-ui,sans-serif;color:var(--ink);
 .topbar h1{font-family:'Fredoka','Noto Sans SC',sans-serif;font-size:clamp(23px,2.8vw,32px);margin:7px 0 6px;color:var(--ink);letter-spacing:-.4px}
 .lead{font-size:13px;line-height:1.85;color:var(--ink2);max-width:780px}
 .datestamp{background:var(--glass2);backdrop-filter:blur(14px);border:1px solid var(--glass-bd);border-radius:15px;padding:11px 16px;text-align:right;white-space:nowrap;color:var(--ink);box-shadow:var(--soft-shadow)}
-.datestamp strong{display:block;font-size:13px}.datestamp span{color:var(--muted);font-size:10px}
+.datestamp strong{display:block;font-size:15px;font-weight:800;letter-spacing:.3px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .page{display:none;animation:fade .45s ease}.page.active{display:block}
 @keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 
@@ -605,7 +605,7 @@ a.news-title:hover{color:#d9731f}
       <button data-page="monitor"><span class="ico" data-ic="radar"></span>动态监测</button>
       <button data-page="brief"><span class="ico" data-ic="spark"></span>政策简报</button>
     </nav>
-    <div class="sidefoot"><span class="live"></span>公开研究展示端<br>数据快照 · 公开来源整理<br>V5.5 · Tropical Light Glass</div>
+    <div class="sidefoot"><span class="live"></span>公开研究展示端<br>公开来源整理 · 持续更新<br>V5.5 · Tropical Light Glass</div>
   </aside>
 
   <main class="main">
@@ -615,7 +615,7 @@ a.news-title:hover{color:#d9731f}
         <h1>东南亚六国平台经济与劳动治理观察站</h1>
         <div class="lead">围绕平台市场、劳动关系与权益保障，持续整理泰国、越南、菲律宾、柬埔寨、老挝和缅甸的政策资料、研究成果与市场动态。</div>
       </div>
-      <div class="datestamp"><strong id="today">—</strong><span id="built-at">数据快照构建中…</span></div>
+      <div class="datestamp"><strong id="today" title="当前本地时间（实时）">—</strong></div>
     </header>
 
     <section class="page active" id="page-overview">
@@ -833,8 +833,11 @@ function initSelect(id,vals){vals.forEach(v=>$(id).insertAdjacentHTML('beforeend
 function go(name){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id==='page-'+name));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===name));window.scrollTo({top:0,behavior:'smooth'});if(name==='library')renderLibrary();if(name==='timeline')renderTimeline();if(name==='monitor')renderMonitor();if(name==='legal')renderLegal()}
 document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
 document.querySelectorAll('.nav button .ico').forEach(el=>{el.innerHTML=ic(el.dataset.ic)});
-$('today').textContent=new Intl.DateTimeFormat('zh-CN',{dateStyle:'long'}).format(new Date());
-try{const __b=DATA.built?new Date(DATA.built):null;$('built-at').textContent=__b?('数据快照 '+__b.toLocaleDateString('zh-CN')+' 构建 · 本地展示'):'本地展示';}catch(e){}
+function tickClock(){
+ const d=new Date(),p=n=>String(n).padStart(2,'0');
+ $('today').textContent=`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+tickClock();setInterval(tickClock,1000);
 
 document.querySelectorAll('.map-host').forEach(h=>{h.innerHTML=MAP_SVG});
 function enterApp(){const l=$('landing');if(l&&!l.classList.contains('leave')){l.classList.add('leave');setTimeout(()=>{l.style.display='none'},650)}}
