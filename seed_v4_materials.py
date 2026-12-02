@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 
 ROOT=Path(__file__).resolve().parent
 DB=ROOT/"data"/"monitor.sqlite3"
+DB.parent.mkdir(parents=True, exist_ok=True)  # fresh GitHub Actions checkout has no data/ dir
 def rows(path):
     with path.open(encoding="utf-8-sig",newline="") as f:
         return list(csv.DictReader(f))
@@ -26,6 +27,7 @@ CREATE TABLE IF NOT EXISTS source_registry (
  source_type TEXT NOT NULL, url TEXT NOT NULL, language TEXT, priority TEXT,
  monitoring_method TEXT, notes TEXT, active INTEGER NOT NULL DEFAULT 1);
 """)
+# Preserve imported provenance columns when seeding a clean GitHub Actions database.
 existing={x[1] for x in con.execute("PRAGMA table_info(materials)")}
 for col in ["original_row_id","contributor","original_category","original_format","original_comment","import_batch","date_precision"]:
     if col not in existing:
