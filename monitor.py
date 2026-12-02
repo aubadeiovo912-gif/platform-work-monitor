@@ -379,7 +379,7 @@ def registry_domains(con, country):
 def gnews_queries(country, days, domains=None):
     en = COUNTRIES[country]['en']
     native = COUNTRIES[country]['native']
-    win = 'when:30d'  # wide GNews window; local cutoff + global URL dedup handle daily increments
+    win = 'when:90d'  # wide GNews window; local cutoff + global URL dedup handle daily increments
     platform = ('"delivery rider" OR "delivery driver" OR "ride-hailing driver" OR "ride hailing" OR '
                 '"gig worker" OR "platform worker" OR "food delivery" OR "motorcycle taxi" OR "gig economy" OR '
                 '"delivery app" OR "e-hailing" OR courier')
@@ -496,7 +496,7 @@ def channel_gdelt(con, s, country, days, started, cutoff, counts, channels, erro
              f'AND (labor OR worker OR wage OR strike OR insurance OR law OR union OR safety) '
              f'AND ({en} OR {native})')
         url = ('https://api.gdeltproject.org/api/v2/doc/doc?query=' + quote(q) +
-               '&mode=artlist&maxrecords=40&format=json&sort=datedesc&timespan=30d')
+               '&mode=artlist&maxrecords=40&format=json&sort=datedesc&timespan=90d')
         counts['sources_checked'] += 1
         r = s.get(url, timeout=(10, 25))
         r.raise_for_status()
@@ -634,10 +634,10 @@ def collect(days=3, request_timeout=(10, 25), sleep_seconds=.3, dry_run=False,
     started = datetime.now(timezone.utc).isoformat(timespec='seconds')
     counts = {'sources_checked': 0, 'items_scanned': 0, 'items_accepted': 0, 'items_inserted': 0}
     channels, errors = {}, []
-    # News channels use a wide 30-day window: GNews/GDELT time filters are unreliable
+    # News channels use a wide 90-day window: GNews/GDELT time filters are unreliable
     # under complex queries, and daily runs dedup by global URL, so a wider window
     # backfills missed items without duplicating them. Research channels use `days`.
-    news_days = max(days, 30)
+    news_days = max(days, 90)
     cutoff = datetime.now(timezone.utc) - timedelta(days=news_days)
     s = _make_session()
     targets = countries or COUNTRY_ORDER
