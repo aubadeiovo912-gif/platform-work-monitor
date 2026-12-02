@@ -17,7 +17,11 @@ con.row_factory = sqlite3.Row
 
 def q(sql):
     try:
-        return [dict(x) for x in con.execute(sql)]
+        rows = [dict(x) for x in con.execute(sql)]
+        for r in rows:
+            if isinstance(r.get("url"), str):
+                r["url"] = r["url"].replace("\\/", "/")  # 清洗 CSV 导入时的转义反斜杠
+        return rows
     except Exception:
         return []
 
@@ -36,7 +40,7 @@ bg_uri = ("data:image/jpeg;base64," + base64.b64encode(bg_path.read_bytes()).dec
 
 payload = {
     "events": events, "articles": articles, "materials": materials,
-    "sources": sources, "runs": runs,
+    "sources": sources, "runs": [],
     "built": datetime.now(timezone.utc).isoformat(),
 }
 data_json = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
@@ -236,8 +240,9 @@ body{font-family:'Noto Sans SC','DM Sans',system-ui,sans-serif;color:var(--ink);
 .news-badge{flex:none;font-family:'Fredoka';font-weight:700;font-size:10px;letter-spacing:.05em;color:var(--rc);background:color-mix(in srgb,var(--rc) 13%,#fff);border:1px solid color-mix(in srgb,var(--rc) 30%,#fff);padding:2px 8px;border-radius:999px}
 .news-date{font-family:'Fredoka';font-weight:600}
 .news-src{margin-left:auto;max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.news-title{font-size:13px;font-weight:800;line-height:1.55;color:var(--ink);text-decoration:none;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.news-title{font-size:13px;font-weight:800;line-height:1.55;color:var(--ink);text-decoration:none;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 a.news-title:hover{color:#d9731f}
+.news-orig{display:block;font-size:10.5px;font-weight:500;font-style:italic;color:var(--muted);margin-top:3px;-webkit-line-clamp:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .news-sum{font-size:11.3px;line-height:1.62;color:var(--ink2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .news-foot{display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:2px}
 .news-topic{font-size:10px;font-weight:700;color:var(--ink2);background:rgba(122,72,30,.07);padding:2px 8px;border-radius:999px}
@@ -285,8 +290,59 @@ a.news-title:hover{color:#d9731f}
 .matrix td button:hover{background:linear-gradient(135deg,#f0932b,#ff7a45);color:#fff}
 .legendline{display:flex;gap:14px;flex-wrap:wrap;font-size:10.5px;color:var(--muted);margin:13px 0 0}
 
+/* 覆盖矩阵可点击 */
+.cover-table .cname{cursor:pointer;transition:color .15s}
+.cover-table .cname:hover{color:#d9731f}
+.cover-table .legal-num{cursor:pointer;font-weight:800;color:#8a5410}
+.cover-table .legal-num:hover{color:#d9731f;text-decoration:underline}
+.cover-entry{margin-top:14px;display:flex;justify-content:flex-end}
+
+/* 相关法律专页 */
+.legal-tabs{display:flex;gap:9px;flex-wrap:wrap;margin:16px 0 16px}
+.legal-tab{border:1px solid var(--line);background:rgba(255,255,255,.66);backdrop-filter:blur(10px);border-radius:999px;padding:8px 15px;font-size:12px;font-weight:800;color:var(--ink2);cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:7px;transition:.16s}
+.legal-tab .lt-dot{width:8px;height:8px;border-radius:50%;background:var(--rc)}
+.legal-tab .lt-n{font-family:'Fredoka';font-size:11px;background:rgba(122,72,30,.09);border-radius:999px;padding:1px 7px}
+.legal-tab:hover{transform:translateY(-1px);background:#fff}
+.legal-tab.on{background:linear-gradient(135deg,var(--th),#ff7a45);color:#fff;border-color:transparent;box-shadow:0 8px 18px rgba(240,147,43,.32)}
+.legal-tab.on .lt-n{background:rgba(255,255,255,.25);color:#fff}
+.legal-list{display:grid;gap:12px}
+.legal-item{position:relative;display:grid;grid-template-columns:124px 1fr auto;gap:16px;padding:17px 20px;border-radius:18px;background:linear-gradient(155deg,rgba(255,255,255,.82),rgba(255,250,241,.6));border:1px solid var(--line);overflow:hidden;transition:.18s}
+.legal-item::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--rc)}
+.legal-item:hover{background:#fff;box-shadow:var(--soft-shadow);transform:translateY(-2px)}
+.legal-date{font-family:'Fredoka';font-size:12.5px;font-weight:700;color:var(--rc);line-height:1.45}
+.legal-date small{display:block;font-size:10px;color:var(--muted);font-weight:500;font-family:inherit;margin-top:3px}
+.legal-body{min-width:0}
+.legal-title{font-size:14px;font-weight:800;line-height:1.6;color:var(--ink);margin:0 0 5px}
+.legal-orig{font-size:11px;color:var(--muted);font-style:italic;line-height:1.5;margin:0 0 7px}
+.legal-sum{font-size:12px;line-height:1.8;color:#5c4a3e;margin:0 0 9px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.legal-meta{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.legal-badge{display:inline-flex;align-items:center;border-radius:999px;padding:3px 10px;font-size:10px;font-weight:800;background:color-mix(in srgb,var(--rc) 14%,#fff);color:var(--rc);border:1px solid color-mix(in srgb,var(--rc) 28%,#fff)}
+.legal-src{font-size:10.5px;color:var(--muted)}
+.legal-go{flex:none;align-self:center;display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:800;color:#d9731f;text-decoration:none;border:1px solid #ecd9bf;background:rgba(255,255,255,.85);border-radius:11px;padding:9px 13px;white-space:nowrap;transition:.16s}
+.legal-go:hover{background:#fff3e2;transform:translateY(-1px)}
+.legal-go svg{width:13px;height:13px}
+.legal-go.nolink{color:var(--muted);border-style:dashed;background:transparent;cursor:default}
+.legal-hist{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;margin:2px 0 9px;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,var(--rc) 7%,#fff);border:1px solid color-mix(in srgb,var(--rc) 16%,#fff)}
+.lh-item{font-size:11px;color:#6b5747;white-space:nowrap}.lh-item b{color:var(--rc);font-weight:800;margin-right:5px;font-size:10px;letter-spacing:.5px}
+.legal-rev{margin:3px 0 0;flex-basis:100%;font-size:11px;line-height:1.7;color:#7a6656}
+.legal-note{margin-top:9px;font-size:11px;color:var(--muted);line-height:1.8}
+.legal-note summary{cursor:pointer;font-weight:700;color:#9a7b5c;list-style:none;display:inline-flex;align-items:center;gap:5px}
+.legal-note summary::before{content:'▸';font-size:9px;transition:transform .15s}
+.legal-note[open] summary::before{transform:rotate(90deg)}
+.legal-note p{margin:7px 0 0;padding:9px 12px;background:rgba(255,255,255,.6);border:1px dashed #e3d3bd;border-radius:10px;white-space:pre-wrap}
+@media(max-width:900px){.legal-item{grid-template-columns:1fr;gap:9px}.legal-go{justify-self:start}}
+
+/* 比较矩阵原地展开 */
+.matrix td button.sel{background:linear-gradient(135deg,#f0932b,#ff7a45);color:#fff}
+.compare-detail{margin-top:16px;border:1px solid var(--line);border-radius:18px;background:rgba(255,255,255,.68);backdrop-filter:blur(12px);padding:16px 18px;display:none}
+.compare-detail.show{display:block;animation:fade .3s ease}
+.compare-detail h3{margin:0 0 4px;font-size:14px;color:var(--ink);font-weight:900}
+.compare-detail .cd-sub{font-size:11px;color:var(--muted);margin:0 0 12px}
+.compare-detail .records{gap:10px}
+.compare-placeholder{padding:24px 20px;text-align:center;color:var(--muted);font-size:12px;line-height:1.8;border:1px dashed #e3d3bd;border-radius:14px;background:rgba(255,255,255,.5)}
+
 /* 监测 */
-.mon-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:16px 0}
+.mon-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:16px 0}
 .mon-stat{background:var(--glass2);backdrop-filter:blur(14px);border:1px solid var(--glass-bd);border-radius:18px;padding:17px 20px;box-shadow:var(--soft-shadow)}
 .mon-stat label{font-size:11px;color:var(--muted);font-weight:700;display:flex;align-items:center;gap:7px}
 .mon-stat label svg{width:14px;height:14px;color:var(--th)}
@@ -307,6 +363,150 @@ a.news-title:hover{color:#d9731f}
 .formgroup select,.formgroup input,.formgroup textarea{width:100%;border:1px solid #e7d8c3;background:rgba(255,253,248,.92);border-radius:11px;padding:11px 13px;font-size:12.5px;color:#4a382c;font-family:inherit;outline:none}
 .formgroup textarea{min-height:96px;resize:vertical}
 .briefout{white-space:pre-wrap;background:linear-gradient(180deg,#fffdf8,#fbf2e3);border:1px solid var(--line);border-radius:16px;padding:20px;line-height:1.95;font-size:12.5px;color:#4d3c30;margin-top:16px;min-height:120px}
+.brief-host{margin-top:16px}
+.brief-host .bd-empty{background:linear-gradient(180deg,#fffdf8,#fbf2e3);border:1px solid var(--line);border-radius:16px;padding:30px 24px;color:#9a8468;font-size:12.5px;text-align:center;line-height:1.9}
+.brief-doc{background:#fffdf8;border:1px solid var(--line);border-radius:16px;padding:26px 30px;color:#3d2f24;font-size:13px;line-height:1.85;max-height:74vh;overflow:auto}
+.brief-doc .bd-head{border-bottom:2px solid #e8d5b8;padding-bottom:16px;margin-bottom:14px}
+.brief-doc .bd-kicker{font-size:10.5px;letter-spacing:.16em;color:#b07a2e;font-weight:800}
+.brief-doc h1{font-size:20px;margin:6px 0 8px;color:#2f2117;line-height:1.45}
+.brief-doc .bd-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 18px;font-size:11.5px;color:#6f5b49;margin-top:8px}
+.brief-doc .bd-note{background:#fbf2e3;border-left:3px solid #e0a94e;border-radius:8px;padding:10px 14px;font-size:11.5px;color:#6a543d;margin:14px 0}
+.brief-doc h2{font-size:15px;color:#2f2117;margin:22px 0 10px;padding-left:10px;border-left:4px solid #e0a94e}
+.brief-doc h3{font-size:13.5px;margin:14px 0 6px;color:#8a5410}
+.brief-doc .bd-stat{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 4px}
+.brief-doc .bd-stat span{background:#f6ecdb;border:1px solid #e7d8c3;border-radius:999px;padding:3px 12px;font-size:11.5px;color:#5d4632}
+.brief-doc .bd-item{padding:9px 0;border-bottom:1px dashed #ecdfcb}
+.brief-doc .bd-item:last-child{border-bottom:none}
+.brief-doc .bd-item .bd-t{font-weight:700;color:#33241a;font-size:12.8px}
+.brief-doc .bd-item .bd-d{font-size:11px;color:#9a8468;margin:2px 0 3px}
+.brief-doc .bd-item .bd-s{font-size:12px;color:#574433}
+.brief-doc .bd-item .bd-src{font-size:10.8px;color:#8a7358;margin-top:3px}
+.brief-doc .bd-item .bd-src a{color:#b07a2e;text-decoration:none;word-break:break-all}
+.brief-doc .bd-tag{display:inline-block;font-size:10px;background:#efe2cc;color:#8a5410;border-radius:6px;padding:1px 7px;margin-right:6px;font-weight:700}
+.brief-doc table{width:100%;border-collapse:collapse;font-size:11.5px;margin:6px 0}
+.brief-doc th,.brief-doc td{border-bottom:1px solid #ecdfcb;padding:7px 8px;text-align:left;vertical-align:top}
+.brief-doc th{background:#f8eedd;color:#6b4a22;font-weight:800}
+.brief-doc .bd-ref{font-size:11px;color:#6f5b49;padding:5px 0;border-bottom:1px dotted #ecdfcb}
+.brief-doc .bd-ref a{color:#b07a2e;text-decoration:none;word-break:break-all}
+.brief-doc .bd-empty{color:#9a8468;font-size:12px;padding:14px 0}
+.brief-actions-note{font-size:11px;color:var(--ink2);margin-top:9px;line-height:1.8}
+.brief-actions-note code{background:#f3e9d8;border-radius:5px;padding:1px 6px;font-size:10.5px}
+.ai-box{margin-top:18px;border:1px solid #e7d8c3;border-radius:18px;background:linear-gradient(180deg,#fffdf8,#fdf6ea);padding:18px 20px}
+.ai-box-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.ai-box-title{display:flex;align-items:center;gap:8px;font-weight:800;color:#2f2117;font-size:14.5px}
+.ai-box-title svg{width:18px;height:18px;color:#d98a2b}
+.btn.sm{padding:7px 14px;font-size:12px;border-radius:10px}
+.ai-settings{background:#fbf2e3;border:1px solid #ecdcc2;border-radius:14px;padding:14px 16px;margin-bottom:14px}
+.ai-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
+.ai-grid .formgroup label{font-size:11.5px}
+.ai-grid input[type=text],.ai-grid input[type=password]{width:100%;padding:9px 12px;border:1px solid #e0d0b8;border-radius:10px;background:#fffdf8;font-size:12.5px;color:#3d2f24;box-sizing:border-box}
+.ai-grid input[type=range]{accent-color:#d98a2b;width:100%}
+.ai-test-status{font-size:11.5px;margin-top:8px;min-height:16px}
+.ai-test-status.ok{color:#3a7d44}.ai-test-status.err{color:#c0392b}
+.ai-key-note{font-size:10.8px;color:#8a7358;margin-top:10px;line-height:1.7}
+.ai-key-note code{background:#f3e9d8;border-radius:5px;padding:1px 6px;font-size:10.5px}
+.ai-opts{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:4px 0 12px}
+.ai-opts label{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#5d4632;cursor:pointer}
+.ai-opts input[type=checkbox]{accent-color:#d98a2b;width:15px;height:15px}
+.ai-evidence-n{margin-left:auto;display:inline-flex;align-items:center;gap:6px}
+.ai-evidence-n select{padding:5px 8px;border:1px solid #e0d0b8;border-radius:8px;background:#fffdf8;font-size:12px}
+.ai-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ai-status{font-size:12px;color:#8a5410}
+.ai-status.err{color:#c0392b}.ai-status.ok{color:#3a7d44}
+.ai-host{margin-top:14px}
+.ai-host .bd-empty{background:linear-gradient(180deg,#fffdf8,#fbf2e3);border:1px solid var(--line);border-radius:16px;padding:30px 24px;color:#9a8468;font-size:12.5px;text-align:center;line-height:1.9}
+.ai-result-actions{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+.brief-evidence{margin-top:16px;border-top:1px dashed #e0d0b8;padding-top:14px}
+.brief-evidence summary{cursor:pointer;font-weight:700;color:#6b4a22;font-size:13px;padding:6px 0;user-select:none}
+.brief-evidence[open] summary{margin-bottom:8px}
+.md-body{background:#fffdf8;border:1px solid var(--line);border-radius:16px;padding:28px 34px;color:#33241a;font-size:13px;line-height:1.9;max-height:76vh;overflow:auto}
+.md-body h1{font-size:21px;color:#2f2117;margin:0 0 12px;line-height:1.4;border-bottom:2px solid #e8d5b8;padding-bottom:12px}
+.md-body h2{font-size:15.5px;color:#2f2117;margin:22px 0 10px;padding-left:10px;border-left:4px solid #e0a94e}
+.md-body h3{font-size:13.5px;color:#8a5410;margin:16px 0 6px}
+.md-body p{margin:8px 0}
+.md-body ul,.md-body ol{margin:8px 0 8px 22px;padding:0}
+.md-body li{margin:5px 0}
+.md-body blockquote{border-left:3px solid #e0a94e;background:#fbf2e3;margin:10px 0;padding:8px 14px;color:#6a543d;font-size:12px;border-radius:0 8px 8px 0}
+.md-body code{background:#f3e9d8;border-radius:5px;padding:1px 6px;font-size:11.5px}
+.md-body pre{background:#2f2117;color:#f6ecdb;padding:14px;border-radius:10px;overflow:auto;font-size:11.5px}
+.md-body pre code{background:none;color:inherit;padding:0}
+.md-body table{width:100%;border-collapse:collapse;font-size:11.8px;margin:12px 0;display:block;overflow-x:auto}
+.md-body th,.md-body td{border:1px solid #ecdfcb;padding:7px 10px;text-align:left;vertical-align:top}
+.md-body th{background:#f8eedd;color:#6b4a22;font-weight:800}
+.md-body tr:nth-child(even) td{background:#fdf8ef}
+.md-body a{color:#b07a2e;word-break:break-all}
+.md-body strong{color:#2f2117}
+.ai-loading{display:inline-flex;align-items:center;gap:8px;color:#8a5410;font-size:12.5px}
+.ai-spinner{width:15px;height:15px;border:2px solid #e7d8c3;border-top-color:#d98a2b;border-radius:50%;animation:ai-spin .8s linear infinite}
+@keyframes ai-spin{to{transform:rotate(360deg)}}
+.ai-src-index{margin-top:14px;border:1px solid #ecdfcb;border-radius:14px;background:#fffdf8;padding:12px 18px}
+.ai-src-index summary{cursor:pointer;font-weight:700;color:#6b4a22;font-size:12.5px;user-select:none}
+.ai-src-index .bd-ref{font-size:11px;color:#6f5b49;padding:5px 0;border-bottom:1px dotted #ecdfcb;line-height:1.7}
+.ai-src-index .bd-ref:last-child{border-bottom:none}
+.ai-src-index .bd-ref a{color:#b07a2e;text-decoration:none;word-break:break-all}
+@media(max-width:760px){.ai-grid{grid-template-columns:1fr}.md-body{padding:20px 18px}}
+/* 简洁版 AI 简报：Key 模态 + 离屏 PDF 渲染 */
+.ai-modal-mask{position:fixed;inset:0;background:rgba(47,33,23,.42);backdrop-filter:blur(3px);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px}
+.ai-modal-mask[hidden]{display:none}
+.ai-modal{width:min(520px,94vw);background:#fffdf8;border:1px solid #e7d8c3;border-radius:18px;padding:22px 24px;box-shadow:0 24px 70px rgba(80,50,20,.28)}
+.ai-modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.ai-modal-head h3{margin:0;font-size:16px;color:#2f2117}
+.ai-modal-x{border:none;background:none;font-size:22px;line-height:1;color:#9a8468;cursor:pointer;padding:2px 8px}
+.ai-modal-tip{font-size:11.5px;color:#7a6550;line-height:1.7;margin:6px 0 14px}
+.ai-modal-label{display:block;font-size:12px;font-weight:700;color:#5d4632;margin:10px 0}
+.ai-modal-label select,.ai-modal-label input{display:block;width:100%;margin-top:5px;padding:9px 12px;border:1px solid #e0d0b8;border-radius:10px;background:#fff;font-size:12.5px;color:#3d2f24;box-sizing:border-box}
+.ai-modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+#ai-key-modal .ai-test-status{min-height:16px;font-size:11.5px;margin-top:8px}
+#pdf-render{position:absolute;left:-10000px;top:0;width:794px;background:#ffffff}
+#pdf-overlay{position:fixed;inset:0;z-index:10000;background:rgba(255,253,248,.97);display:block}
+#pdf-overlay[hidden]{display:none}
+.pdf-overlay-card{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#fffdf8;border:1px solid #e7d8c3;border-radius:16px;padding:20px 28px;box-shadow:0 20px 60px rgba(80,50,20,.25);font-size:13px;color:#5d4632;display:flex;gap:12px;align-items:center;white-space:nowrap}
+.pdf-overlay-spinner{width:18px;height:18px;border:3px solid #f0d9b8;border-top-color:#d9731f;border-radius:50%;animation:pdfspin .8s linear infinite;flex:none}
+@keyframes pdfspin{to{transform:rotate(360deg)}}
+#pdf-render .md-body{max-height:none;overflow:visible;border:none;border-radius:0;padding:30px 36px;font-size:12px;line-height:1.85;color:#222}
+#pdf-render .md-body h1{font-size:20px}
+#pdf-render .md-body h2{font-size:15px}
+#pdf-render .ai-src-index{margin-top:16px;border:1px solid #e3d6c2;border-radius:10px;padding:10px 14px;background:#fdfaf4}
+#pdf-render .ai-src-index summary{font-size:11.5px}
+#pdf-render .ai-src-index .bd-ref{font-size:10px}
+.briefout.brief-err{color:#c0392b}
+/* 法律卡片：原文 + 英文译本双链接 */
+.legal-go-group{flex:none;align-self:center;display:flex;flex-direction:column;gap:7px;align-items:stretch;min-width:132px}
+.legal-go-en{background:#f6ecdb;border-color:#e3d2b8;color:#8a5410}
+.legal-url-line{display:block;font-size:10px;color:var(--muted);text-decoration:none;word-break:break-all;max-width:230px;line-height:1.5;margin-top:1px}
+.legal-url-line:hover{color:#d9731f;text-decoration:underline}
+@media(max-width:900px){.legal-go-group{flex-direction:row;flex-wrap:wrap;min-width:0}.legal-url-line{max-width:none}}
+/* AI 简报结果区 */
+.brief-result{padding:14px 16px}
+.brief-ok{font-size:12.5px;color:#5d4632;line-height:1.75;margin-bottom:10px}
+.brief-result-actions{display:flex;gap:10px;flex-wrap:wrap}
+/* 打印专用报告：屏幕隐藏，打印时仅显示它（矢量中文、自动分页） */
+#print-report{display:none}
+@media print{
+  #landing,.app,#pdf-overlay,#ai-key-modal,#pdf-render{display:none!important}
+  #print-report{display:block!important}
+  @page{size:A4;margin:15mm 14mm}
+  html,body{background:#fff!important}
+  #print-report{font-family:"Songti SC","SimSun","Times New Roman",serif;color:#111;font-size:10.5pt;line-height:1.75}
+  #print-report .md-body{max-height:none;overflow:visible;border:none;border-radius:0;padding:0;color:#111;font-size:10.5pt;line-height:1.75}
+  #print-report .md-body h1{font-size:18pt;margin:0 0 10pt;color:#111}
+  #print-report .md-body h2{font-size:13.5pt;margin:14pt 0 7pt;border-left:4px solid #b07a2e;padding-left:8px;color:#111;break-after:avoid}
+  #print-report .md-body h3{font-size:11.5pt;margin:10pt 0 5pt;color:#111;break-after:avoid}
+  #print-report .md-body p{margin:5pt 0}
+  #print-report .md-body ul,#print-report .md-body ol{margin:5pt 0 5pt 20pt;padding:0}
+  #print-report .md-body li{margin:2.5pt 0}
+  #print-report .md-body blockquote{background:#f6f0e6;border-left:3px solid #c9a05a;padding:6pt 10pt;margin:8pt 0;color:#333}
+  #print-report .md-body table{width:100%;border-collapse:collapse;margin:8pt 0;font-size:9pt;table-layout:auto}
+  #print-report .md-body th,#print-report .md-body td{border:1px solid #999;padding:4pt 6pt;text-align:left;vertical-align:top;word-break:break-word;overflow-wrap:anywhere}
+  #print-report .md-body th{background:#f0e6d6}
+  #print-report .md-body a{color:#111;text-decoration:underline;word-break:break-all}
+  #print-report .md-body code{background:#f3eee4;padding:1pt 3pt;font-size:9pt}
+  #print-report .ai-src-index{border:1px solid #ccc;border-radius:0;padding:8pt 10pt;margin-top:12pt;background:#fff}
+  #print-report .ai-src-index>summary{display:none}
+  #print-report .ai-src-index>*:not(summary){display:block!important}
+  #print-report .bd-ref{font-size:8.8pt;color:#333;padding:3pt 0;border-bottom:1px dotted #ccc;break-inside:avoid;word-break:break-all}
+  #print-report tr{break-inside:avoid}
+}
 .footer{margin-top:38px;color:var(--ink2);font-size:10.5px;line-height:1.9;text-align:center}
 
 /* 进入页 */
@@ -357,7 +557,9 @@ a.news-title:hover{color:#d9731f}
  .metric strong{font-size:42px}
  .topbar{flex-direction:column}.datestamp{text-align:left}
 }
-</style></head><body>
+</style>
+<script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.2/dist/html2pdf.bundle.min.js"></script>
+</head><body>
 
 <div id="landing">
   <div class="landing-inner">
@@ -398,12 +600,12 @@ a.news-title:hover{color:#d9731f}
     <nav class="nav">
       <button class="active" data-page="overview"><span class="ico" data-ic="home"></span>研究总览</button>
       <button data-page="library"><span class="ico" data-ic="book"></span>研究资料库</button>
+      <button data-page="legal"><span class="ico" data-ic="scale"></span>相关法律</button>
       <button data-page="timeline"><span class="ico" data-ic="clock"></span>政策事件时间轴</button>
-      <button data-page="compare"><span class="ico" data-ic="grid"></span>六国比较矩阵</button>
       <button data-page="monitor"><span class="ico" data-ic="radar"></span>动态监测</button>
       <button data-page="brief"><span class="ico" data-ic="spark"></span>政策简报</button>
     </nav>
-    <div class="sidefoot"><span class="live"></span>公开研究展示端<br>数据快照 · 来源可追溯<br>V5.0 · Tropical Light Glass</div>
+    <div class="sidefoot"><span class="live"></span>公开研究展示端<br>数据快照 · 公开来源整理<br>V5.5 · Tropical Light Glass</div>
   </aside>
 
   <main class="main">
@@ -413,7 +615,7 @@ a.news-title:hover{color:#d9731f}
         <h1>东南亚六国平台经济与劳动治理观察站</h1>
         <div class="lead">围绕平台市场、劳动关系与权益保障，持续整理泰国、越南、菲律宾、柬埔寨、老挝和缅甸的政策资料、研究成果与市场动态。</div>
       </div>
-      <div class="datestamp"><strong id="today">—</strong><span>数据构建时间 · 本地展示</span></div>
+      <div class="datestamp"><strong id="today">—</strong><span id="built-at">数据快照构建中…</span></div>
     </header>
 
     <section class="page active" id="page-overview">
@@ -422,11 +624,11 @@ a.news-title:hover{color:#d9731f}
           <label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>覆盖国家</label>
           <strong id="m-countries">0</strong><small>泰国 · 越南 · 菲律宾 · 柬埔寨 · 老挝 · 缅甸</small></div>
         <div class="metric m2"><span class="m-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg></span>
-          <label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>历史事件记录</label>
-          <strong id="m-events">0</strong><small>研究资料库中的事件条目</small></div>
+          <label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>研究资料总量</label>
+          <strong id="m-materials">0</strong><small>论文 · 报告 · 相关法律 · 新闻动态</small></div>
       </div>
 
-      <div class="sectionhead"><div><h2>六国概览</h2><p>按已收录历史事件数量统计，点击卡片进入该国时间轴</p></div></div>
+      <div class="sectionhead"><div><h2>六国概览</h2><p>按已收录研究资料数量统计，点击卡片进入该国时间轴</p></div></div>
       <div class="country-grid" id="country-grid"></div>
 
       <div class="two-col">
@@ -455,7 +657,7 @@ a.news-title:hover{color:#d9731f}
           <span class="news-live"><i></i>每日自动更新</span>
         </div>
         <div class="news-grid" id="news-grid"></div>
-        <div class="news-more"><button class="btn light" onclick="go('monitor')">查看全部采集资讯与运行日志<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></button></div>
+        <div class="news-more"><button class="btn light" onclick="go('monitor')">查看全部动态资讯<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></button></div>
       </div>
 
       <div class="two-col-2">
@@ -470,7 +672,8 @@ a.news-title:hover{color:#d9731f}
       </div>
 
       <div class="panel" style="margin-top:18px">
-        <div class="sectionhead" style="margin-top:0"><div><h2>六国研究覆盖</h2><p>历史事件、研究资料与登记信息源的收录规模</p></div></div>
+        <div class="sectionhead" style="margin-top:0"><div><h2>六国覆盖与相关法律</h2><p>研究资料、历史事件、信息源与相关法律条目的收录规模；点击国家或法律数查看该国法律原文</p></div>
+          <button class="btn light" onclick="go('legal')">相关法律<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></button></div>
         <div style="overflow-x:auto"><table class="cover-table" id="cover-table"></table></div>
       </div>
     </section>
@@ -500,29 +703,31 @@ a.news-title:hover{color:#d9731f}
       <div class="timeline" id="timeline-list"></div>
     </section>
 
-    <section class="page" id="page-compare">
-      <div class="sectionhead"><div><h2>六国治理比较矩阵</h2><p>单元格数字为当前数据库已收录的相关事件条数，点击可查看对应证据</p></div></div>
-      <div class="matrixwrap"><table class="matrix" id="matrix"></table></div>
-      <div class="legendline">比较维度：平台市场与行业发展 · 劳动身份与法律政策 · 收入算法与工作条件 · 社会保障与职业安全 · 集体协商与争议解决</div>
+    <section class="page" id="page-legal">
+      <div class="sectionhead"><div><h2>相关法律</h2><p>仅收录各国及区域层面已通过法律、立法草案、行政法规与规章、司法裁判文书、政府劳动咨询及国际劳工标准（公约、建议书）等官方或权威法律文本；新闻报道、律所解读、研究报告、企业材料与第三方转载不在本页。</p></div></div>
+      <div class="legal-tabs" id="legal-tabs"></div>
+      <div class="toolbar">
+        <input id="legal-q" placeholder="搜索法律名称、发布机构或关键词…">
+        <select id="legal-type"><option value="">全部类型</option></select>
+      </div>
+      <div class="legal-list" id="legal-list"></div>
+      <div class="legal-note">说明：本页仅整理官方或权威法律文本，供学术研究与比较参考，不构成法律意见；具体适用以各国官方公报与现行有效文本为准。草案与已生效法律分别标注。</div>
     </section>
 
     <section class="page" id="page-monitor">
-      <div class="sectionhead"><div><h2>政策动态监测</h2><p>自动发现的新闻候选、信息源目录与采集运行情况</p></div><span class="chip c-kind"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg>RSS / 定时任务</span></div>
+      <div class="sectionhead"><div><h2>政策动态监测</h2><p>自动发现的公开新闻线索与信息源目录</p></div><span class="chip c-kind"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg>公开来源 · 持续更新</span></div>
       <div class="mon-stats">
         <div class="mon-stat"><label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>登记信息源</label><strong id="mon-sources">0</strong></div>
         <div class="mon-stat"><label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0V6a2 2 0 0 1 2-2"/></svg>候选资讯</label><strong id="mon-count">0</strong></div>
-        <div class="mon-stat"><label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>采集运行</label><strong id="mon-runs">0</strong></div>
       </div>
       <div class="sectionhead"><div><h2>监测信息源目录</h2><p>当前登记的官方机构、国际组织、研究机构与本土媒体</p></div></div>
       <div class="source-grid" id="source-list"></div>
-      <div class="sectionhead"><div><h2>采集运行记录</h2><p>任务执行状态与错误信息</p></div></div>
-      <div class="records" id="run-list"></div>
       <div class="sectionhead"><div><h2>最新动态候选</h2><p>自动采集的公开新闻线索</p></div></div>
       <div class="records" id="monitor-results"></div>
     </section>
 
     <section class="page" id="page-brief">
-      <div class="sectionhead"><div><h2>政策简报工作台</h2><p>从现有数据库提取证据，生成带来源的研究简报草稿</p></div><span class="chip c-kind"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>本地证据整理</span></div>
+      <div class="sectionhead"><div><h2>政策简报工作台</h2><p>依次选择国家、议题、报告类型与时间范围，点击生成，AI 基于库内证据撰写中文简报并自动下载 PDF</p></div><span class="chip c-kind"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>AI 生成 · 来源可追溯</span></div>
       <div class="panel">
         <div class="formgrid">
           <div class="formgroup"><label>国家</label><select id="brief-country"></select></div>
@@ -531,23 +736,51 @@ a.news-title:hover{color:#d9731f}
           <div class="formgroup"><label>资料时间范围</label><select id="brief-range"><option value="all">全部已收录资料</option><option value="365">最近一年</option><option value="90">最近90天</option><option value="30">最近30天</option></select></div>
           <div class="formgroup" style="grid-column:1/-1"><label>补充关注重点（可选）</label><textarea id="brief-focus" placeholder="例如：重点关注劳动者身份认定、职业伤害保障及政策执行情况。"></textarea></div>
         </div>
-        <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap">
-          <button class="btn" onclick="makeBrief()">生成资料型简报草稿</button>
-          <button class="btn light" onclick="copyBrief()">复制文本</button>
-          <button class="btn light" onclick="downloadBrief()">下载 TXT</button>
+        <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;align-items:center">
+          <button class="btn" id="brief-generate" type="button" onclick="generateBriefPdf()">生成简报并下载 PDF</button>
+          <button class="btn light" type="button" onclick="copyBrief()">复制文本</button>
+          <button class="btn light" type="button" onclick="downloadBrief()">下载 TXT</button>
         </div>
-        <div id="brief-output" class="briefout">选择国家与议题后，点击「生成资料型简报草稿」。输出将标明资料覆盖范围并附来源链接。</div>
+        <div id="brief-output" class="briefout">选择国家与议题后，点击「生成简报并下载 PDF」。首次使用会弹出一次 API 配置（Key 仅保存在本浏览器），生成约需 20–90 秒，完成后自动下载 PDF。</div>
+      </div>
+
+      <div id="pdf-render" aria-hidden="true"></div>
+
+      <div id="ai-key-modal" class="ai-modal-mask" hidden>
+        <div class="ai-modal">
+          <div class="ai-modal-head"><h3>配置 AI 接口（仅首次）</h3><button class="ai-modal-x" type="button" onclick="closeAiKeyModal()" aria-label="关闭">×</button></div>
+          <p class="ai-modal-tip">填写一个 OpenAI 兼容的 API Key，仅保存在本浏览器 localStorage，不会写入页面或仓库。推荐 DeepSeek（中文稳定、成本低）或豆包 / 火山方舟。</p>
+          <label class="ai-modal-label">服务商
+            <select id="ai-vendor" onchange="onAiVendorChange()">
+              <option value="deepseek" selected>DeepSeek</option>
+              <option value="doubao">豆包 / 火山方舟</option>
+              <option value="openai">OpenAI</option>
+              <option value="custom">自定义端点</option>
+            </select>
+          </label>
+          <label class="ai-modal-label">Base URL<input id="ai-base" type="text" placeholder="https://api.deepseek.com" autocomplete="off"></label>
+          <label class="ai-modal-label">模型 / 接入点 ID<input id="ai-model" type="text" placeholder="deepseek-chat" autocomplete="off"></label>
+          <label class="ai-modal-label">API Key<input id="ai-key" type="password" placeholder="sk-..." autocomplete="off"></label>
+          <div id="ai-test-status" class="ai-test-status"></div>
+          <div class="ai-modal-actions">
+            <button class="btn light sm" type="button" onclick="testAiConnection()">测试连接</button>
+            <button class="btn" type="button" onclick="saveAiKeyAndGenerate()">保存并生成简报</button>
+          </div>
+        </div>
       </div>
     </section>
 
-    <div class="footer">平台之下 · 东南亚六国平台经济与劳动治理观察站 · V5.0 Tropical Light Glass<br>数据由研究团队整理及公开来源发现构成，仅供研究参考。</div>
+    <div class="footer">平台之下 · 东南亚六国平台经济与劳动治理观察站 · V5.5 Tropical Light Glass<br>数据由研究团队整理及公开来源发现构成，仅供研究参考。</div>
   </main>
 </div>
+
+<div id="print-report" aria-hidden="true"></div>
 
 <script>
 const DATA=__DATA__;
 const MAP_SVG=__MAP_JSON__;
 const countries=['泰国','越南','菲律宾','柬埔寨','老挝','缅甸'];
+const countryFilters=[...countries,'区域'];
 const CC={'泰国':'#f0932b','越南':'#e8453c','菲律宾':'#4f9fe0','柬埔寨':'#d9a414','老挝':'#8b7fd6','缅甸':'#c0604f'};
 const CODE={'泰国':'TH','越南':'VN','菲律宾':'PH','柬埔寨':'KH','老挝':'LA','缅甸':'MM'};
 const ev=DATA.events||[],arts=DATA.articles||[],materials=DATA.materials||[],sources=DATA.sources||[],runs=DATA.runs||[];
@@ -567,7 +800,8 @@ const ICONS={
  news:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0V6a2 2 0 0 1 2-2"/></svg>',
  book2:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
  source:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>',
- empty:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>'
+ empty:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
+ scale:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="M7 21h10"/><path d="M5 7h14"/><path d="M7 7l-3 6a3 3 0 0 0 6 0L7 7z"/><path d="M17 7l-3 6a3 3 0 0 0 6 0l-3-6z"/></svg>'
 };
 function ic(n,cls){return ICONS[n]?ICONS[n].replace('<svg','<svg class="'+(cls||'')+'"'):''}
 
@@ -575,7 +809,7 @@ function topicGroup(t){
  t=String(t||'');
  if(/社保|职业安全|社会保障|工伤|职业伤害|高温/.test(t))return '社会保障与职业安全';
  if(/集体|协商|争议|罢工|诉求|工会/.test(t))return '集体协商与劳动争议';
- if(/身份|立法|法律|法规|政策|劳动咨询|劳动关系|合同|公共治理/.test(t))return '劳动身份与法律政策';
+ if(/身份|立法|法律|法规|政策|劳动咨询|劳动关系|合同|公共治理/.test(t))return '劳动身份与相关法律';
  if(/收入|工资|薪酬|工作条件|劳动条件|工时|算法|平台管理|利益分配/.test(t))return '收入、算法与工作条件';
  if(/市场|平台|行业|规模|结构|发展|进入|经济/.test(t))return '平台市场与行业发展';
  return '研究与其他';
@@ -590,16 +824,17 @@ function mtypeGroup(m){
 
 const all=[
  ...ev.map(x=>({...x,_type:'历史事件',group:'历史事件',date:x.event_date,title:x.title,summary:x.summary||x.notes,source:x.source,url:x.url,country:x.country,topic:x.topic})),
- ...arts.map(x=>({...x,_type:'动态候选',group:'动态候选',date:(x.published_utc||x.discovered_utc||'').slice(0,10),title:x.title,summary:x.summary,source:x.source,url:x.url,country:x.country,topic:x.topic})),
+ ...arts.map(x=>({...x,_type:'动态候选',group:'动态候选',date:(x.published_utc||x.discovered_utc||'').slice(0,10),title:x.title_zh||x.title,origTitle:x.title_zh?x.title:'',summary:x.summary_zh||x.summary,source:x.source,url:x.url,country:x.country,topic:x.topic})),
  ...materials.map(x=>({...x,_type:'研究资料',group:mtypeGroup(x.material_type),date:x.published_date,title:x.title_zh,origTitle:x.title_original,summary:x.summary,source:x.publisher,url:x.url,country:x.country,topic:x.topic,mtype:x.material_type}))
 ];
 const $=id=>document.getElementById(id);
 function esc(s){return String(s??'').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function initSelect(id,vals){vals.forEach(v=>$(id).insertAdjacentHTML('beforeend',`<option>${esc(v)}</option>`))}
-function go(name){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id==='page-'+name));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===name));window.scrollTo({top:0,behavior:'smooth'});if(name==='library')renderLibrary();if(name==='timeline')renderTimeline();if(name==='monitor')renderMonitor();if(name==='compare')renderCompare()}
+function go(name){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id==='page-'+name));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===name));window.scrollTo({top:0,behavior:'smooth'});if(name==='library')renderLibrary();if(name==='timeline')renderTimeline();if(name==='monitor')renderMonitor();if(name==='legal')renderLegal()}
 document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
 document.querySelectorAll('.nav button .ico').forEach(el=>{el.innerHTML=ic(el.dataset.ic)});
 $('today').textContent=new Intl.DateTimeFormat('zh-CN',{dateStyle:'long'}).format(new Date());
+try{const __b=DATA.built?new Date(DATA.built):null;$('built-at').textContent=__b?('数据快照 '+__b.toLocaleDateString('zh-CN')+' 构建 · 本地展示'):'本地展示';}catch(e){}
 
 document.querySelectorAll('.map-host').forEach(h=>{h.innerHTML=MAP_SVG});
 function enterApp(){const l=$('landing');if(l&&!l.classList.contains('leave')){l.classList.add('leave');setTimeout(()=>{l.style.display='none'},650)}}
@@ -628,13 +863,14 @@ document.addEventListener('mousedown',e=>{if(!e.target.closest('.searchbox'))gdd
 function countUp(el,target){const t0=performance.now(),dur=950;function step(t){const p=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-p,3);el.textContent=Math.round(target*e);if(p<1)requestAnimationFrame(step)}requestAnimationFrame(step)}
 
 function renderOverview(){
- countUp($('m-countries'),6);countUp($('m-events'),ev.length);
- const max=Math.max(...countries.map(c=>ev.filter(x=>x.country===c).length),1);
- $('country-grid').innerHTML=countries.map(c=>{const n=ev.filter(x=>x.country===c).length;const m=materials.filter(x=>x.country===c).length;const s=sources.filter(x=>x.country===c).length;
+ countUp($('m-countries'),6);countUp($('m-materials'),materials.length);
+ const max=Math.max(...countries.map(c=>materials.filter(x=>x.country===c).length),1);
+ $('country-grid').innerHTML=countries.map(c=>{const m=materials.filter(x=>x.country===c).length;const e=ev.filter(x=>x.country===c).length;const s=sources.filter(x=>x.country===c).length;
   return `<button class="country-card" style="--cc:${CC[c]}" onclick="filterCountry('${c}')">
    <div class="cc-top"><span class="cc-badge">${CODE[c]}</span><span class="cc-ico">${ic('pin')}</span></div>
-   <h3>${c}</h3><div class="cc-num">${n}</div><div class="cc-stats"><span>研究资料 <b>${m}</b></span><span>信息源 <b>${s}</b></span></div>
-   <div class="cc-bar"><i data-w="${100*n/max}"></i></div><span class="cc-go">进入时间轴 ${ic('arrow')}</span></button>`}).join('');
+   <h3>${c}</h3><div class="cc-num">${m}</div><div class="cc-sub">研究资料</div>
+   <div class="cc-stats"><span>信息源 <b>${s}</b></span><span>历史事件 <b>${e}</b></span></div>
+   <div class="cc-bar"><i data-w="${100*m/max}"></i></div><span class="cc-go">进入时间轴 ${ic('arrow')}</span></button>`}).join('');
  requestAnimationFrame(()=>document.querySelectorAll('.country-card .cc-bar i').forEach(i=>i.style.width=i.dataset.w+'%'));
  renderTrend();renderTopicDonut();renderNews();renderFeatured();renderRecent();renderCoverage();
 }
@@ -644,10 +880,11 @@ function renderNews(){
  const list=arts.slice(0,8);
  if(!list.length){box.innerHTML='<div class="empty" style="grid-column:1/-1">暂无自动采集新闻；每日采集任务运行后将在此展示。</div>';return}
  box.innerHTML=list.map(x=>{const rc=CC[x.country]||'#f0932b';const d=(x.published_utc||x.discovered_utc||'').slice(0,10);
-  const title=x.title||'未命名资讯';const sum=(x.summary||'').replace(/\s+/g,' ').trim();
+  const title=x.title_zh||x.title||'未命名资讯';const orig=x.title_zh?x.title:'';const sum=(x.summary_zh||x.summary||'').replace(/\s+/g,' ').trim();
+  const titleHtml=`${esc(title)}${orig?`<small class="news-orig">${esc(orig)}</small>`:''}`;
   return `<article class="news-card" style="--rc:${rc}">
    <div class="news-top"><span class="news-badge">${esc(CODE[x.country]||'REG')}</span><span class="news-date">${esc(d||'日期未标注')}</span><span class="news-src">${esc(x.source||'')}</span></div>
-   ${x.url?`<a class="news-title" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(title)}</a>`:`<div class="news-title">${esc(title)}</div>`}
+   ${x.url?`<a class="news-title" href="${esc(x.url)}" target="_blank" rel="noopener">${titleHtml}</a>`:`<div class="news-title">${titleHtml}</div>`}
    ${sum?`<p class="news-sum">${esc(sum)}</p>`:''}
    <div class="news-foot"><span class="news-topic">${esc(topicGroup(x.topic))}</span>
    ${x.url?`<a class="news-link" href="${esc(x.url)}" target="_blank" rel="noopener">阅读原文 ${ic('ext')}</a>`:''}</div>
@@ -712,8 +949,9 @@ function renderTopicDonut(){
 function renderFeatured(){
  const list=materials.slice(0,7);
  $('featured-materials').innerHTML=list.length?list.map(x=>{const rc=CC[x.country]||'#f0932b';
+  const fp=(x.publisher&&!/用户汇总|用户资料|汇总资料表/.test(x.publisher))?x.publisher:'';
   return `<div class="feat" style="--rc:${rc}"><span class="f-dot"></span><div class="f-body"><div class="f-t">${esc(x.title_zh||x.title_original||'未命名资料')}</div>
-  <div class="f-m"><span class="tag">${esc(x.country||'区域')}</span><span>${esc(mtypeGroup(x.material_type))}</span><span>${esc(x.published_date||'日期未标注')}</span><span>${esc(x.publisher||'')}</span></div></div>
+  <div class="f-m"><span class="tag">${esc(x.country||'区域')}</span><span>${esc(mtypeGroup(x.material_type))}</span><span>${esc(x.published_date||'日期未标注')}</span>${fp?`<span>${esc(fp)}</span>`:''}</div></div>
   ${x.url?`<a href="${esc(x.url)}" target="_blank" rel="noopener" title="查看来源">${ic('ext')}</a>`:''}</div>`}).join(''):'<div class="empty">暂无研究资料。</div>';
 }
 function renderRecent(){
@@ -722,24 +960,108 @@ function renderRecent(){
   return `<div class="rc-item"><div class="rc-date">${esc(d.slice(5)||'—')}<small>${esc(d.slice(0,4))}</small></div>
   <div><div class="rc-t">${esc(x.title)}</div><div class="rc-m"><span style="color:${rc};font-weight:700">${esc(x.country||'区域')}</span><span>${esc(topicGroup(x.topic))}</span><span>${esc(x.kind||'事件')}</span></div></div></div>`}).join(''):'<div class="empty">暂无历史事件。</div>';
 }
+function isLegalMaterial(x){
+ const mt=String(x.material_type||'');
+ const t=mt+' '+String(x.title_zh||'')+' '+String(x.title_original||'');
+ // 非规范文本类型直接排除：新闻、研究、企业材料、访谈、官网、统计、数据库等
+ if(/新闻|新闻报道|新闻稿|公告|法律解读|学术论文|学位论文|研究报告|研究简报|研究\/评论|调查研究|行业报告|机构.*研究|政策简报|政策分析|工作报告|网络文章|数据库|企业公开材料|官网页面|访谈|公开信|劳动者公开材料|区域行业报告|官方统计/.test(mt))return false;
+ // 标题为事件报道/评论研究/企业市场/培训目录等非法律文本的排除
+ if(/报道|解读|评析|评论|研究|调查|报告|论文|培训材料|培训|目录|诊断性审查|诊断|请愿|批评|访谈|公开信|企业|市场结构|消费者|满意度|罢工|抗议|抵制|联名函|庆祝|周年|招聘|招募|骑手中心|业务页面|午餐|断网|生计|减薪|停工|维权|抗争|世界银行|世行/.test(String(x.title_zh||'')))return false;
+ // 正向：法律/法规/规章/公约/建议书/咨询/判例/草案/法令/条例/编号等规范特征
+ return /法律|法规|法条|法令|法案|条例|规章|公约|建议书|立法|劳动咨询|社会保障法|社会保险法|工会法|最低工资|工资支付|劳动组织|劳动争议|就业与技能|草案|司法判例|判例|判决|裁决|仲裁|法院|G\.R\.|NLRC|劳动法|Law\b|Act\b|Decree|Prakas|Convention|Recommendation|Regulation|Advisory|NĐ-CP|NA\/|PO\//i.test(t);
+}
+function legalKind(x){
+ const mt=String(x.material_type||'');
+ const t=mt+' '+String(x.title_zh||'')+' '+String(x.title_original||'');
+ const researchMT=/学术论文|学位论文|期刊|研究报告|研究简报|调查研究|研究\/评论|行业报告|机构\/研究报告|工作报告|网络文章|数据库|法律解读|政策简报|政策分析/.test(mt);
+ if(/国际公约|公约|建议书|Convention|Recommendation/i.test(t))return '国际劳工标准';
+ if(/草案|法案|draft|bill/i.test(t)&&!researchMT)return '立法草案';
+ if(/劳动咨询|Advisory/i.test(t))return '劳动咨询';
+ if(/行政法规|次级法令|部级规章|条例|法令|Decree|Prakas|Regulation|NĐ-CP/i.test(t)||/行政法规|法令|规章/.test(mt))return '行政法规与规章';
+ if(/司法判例|裁判文书|法院判决|G\.R\.|NLRC/.test(mt)||/司法判例|G\.R\.|NLRC/.test(t))return '司法判例';
+ if(/法律法规|法律生效|^法律$|法律$/.test(mt)||(/劳动法|社会保险|社会保障|工会|最低工资|工资支付|劳动组织|劳动争议|就业与技能|商店与营业|Law|Act/i.test(t)&&!researchMT))return '现行法律';
+ if(researchMT||/解读|分析|简报|报告|研究|评论|论文|期刊/.test(t))return '研究与解读';
+ if(/新闻|政府动态|政策文件|新闻稿|公告/.test(mt)||/政策|监管|动态/.test(t))return '政策动态';
+ return '其他';
+}
+const LEGAL_W={'现行法律':0,'行政法规与规章':1,'司法判例':2,'劳动咨询':3,'国际劳工标准':4,'立法草案':5,'政策动态':6,'研究与解读':7,'其他':8};
+let legalCountry='全部',legalQ='',legalType='';
+const LEGAL_KEEP=new Set(['现行法律','立法草案','行政法规与规章','司法判例','劳动咨询','国际劳工标准']);
+function legalItems(){
+ return materials.filter(isLegalMaterial).map(x=>({...x,_kind:legalKind(x)})).filter(x=>LEGAL_KEEP.has(x._kind)).sort((a,b)=>{
+  const ci=countryFilters.indexOf(a.country)-countryFilters.indexOf(b.country);if(ci)return ci;
+  const w=(LEGAL_W[a._kind]??9)-(LEGAL_W[b._kind]??9);if(w)return w;
+  return (b.published_date||'').localeCompare(a.published_date||'');
+ });
+}
+function fmtYM(d){const m=String(d||'').match(/^(20\d{2})-(\d{1,2})/);if(!m)return d?String(d).slice(0,10):'日期未标注';return m[1]+'-'+String(+m[2]).padStart(2,'0')}
+function legalHost(u){try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return ''}}
+function legalCard(x){
+ const rc=CC[x.country]||'#8a5410';const d=fmtYM(x.published_date||x.enact_date);const yr=String(x.published_date||x.enact_date||'').slice(0,4);
+ const pub=(x.publisher&&!/用户汇总|用户资料|汇总资料表/.test(x.publisher))?x.publisher:'';
+ const hist=(x.enact_date||x.effective_date||x.revision_status)?`<div class="legal-hist">
+   ${x.enact_date?`<span class="lh-item"><b>颁布</b>${esc(x.enact_date)}</span>`:''}
+   ${x.effective_date?`<span class="lh-item"><b>生效</b>${esc(x.effective_date)}</span>`:''}
+   ${x.revision_status?`<p class="legal-rev">${esc(x.revision_status)}</p>`:''}
+ </div>`:'';
+ const note=(x.original_comment&&x.original_comment.trim()&&x.original_comment!==x.summary)?`<details class="legal-note"><summary>备注与核查说明</summary><p>${esc(x.original_comment)}</p></details>`:'';
+ const cat=(x.original_category&&x.original_category!==x.material_type)?`<span class="legal-src">${esc(x.original_category)}</span>`:'';
+ return `<article class="legal-item" style="--rc:${rc}">
+  <div class="legal-date">${esc(d)}<small>${esc(/^\d{4}-\d{2}$/.test(d)?yr:'')}</small></div>
+  <div class="legal-body">
+    <h3 class="legal-title">${esc(x.title_zh||x.title_original||'未命名法规')}</h3>
+    ${x.title_zh&&x.title_original&&x.title_original!==x.title_zh?`<p class="legal-orig">${esc(x.title_original)}</p>`:''}
+    ${x.summary?`<p class="legal-sum">${esc(x.summary)}</p>`:''}
+    ${hist}
+    <div class="legal-meta"><span class="legal-badge">${esc(x._kind)}</span><span class="legal-badge">${esc(x.country||'区域')}</span>${pub?`<span class="legal-src">${esc(pub)}</span>`:''}<span class="legal-src">${esc(x.material_type||'')}</span>${cat}</div>
+    ${note}
+  </div>
+  <div class="legal-go-group">
+    ${x.url?`<a class="legal-go" href="${esc(x.url)}" target="_blank" rel="noopener">原文 ${ic('ext')}</a>`:'<span class="legal-go nolink">暂无原文</span>'}
+    ${x.url_en?`<a class="legal-go legal-go-en" href="${esc(x.url_en)}" target="_blank" rel="noopener">英文译本 ${ic('ext')}</a>`:''}
+    ${x.url?`<a class="legal-url-line" href="${esc(x.url)}" target="_blank" rel="noopener" title="${esc(x.url)}">${esc(legalHost(x.url))}</a>`:''}
+    ${x.url_en?`<a class="legal-url-line" href="${esc(x.url_en)}" target="_blank" rel="noopener" title="${esc(x.url_en)}">${esc(legalHost(x.url_en))}（英）</a>`:''}
+  </div>
+ </article>`;
+}
+function renderLegal(){
+ const allL=legalItems();
+ $('legal-tabs').innerHTML=`<button class="legal-tab ${legalCountry==='全部'?'on':''}" onclick="setLegalCountry('全部')">全部<span class="lt-n">${allL.length}</span></button>`+
+  countryFilters.map(c=>{const n=allL.filter(x=>x.country===c).length;return `<button class="legal-tab ${legalCountry===c?'on':''}" style="--rc:${CC[c]||'#8a5410'}" onclick="setLegalCountry('${c}')"><span class="lt-dot"></span>${c}<span class="lt-n">${n}</span></button>`}).join('');
+ const ts=$('legal-type');
+ if(!ts.dataset.filled){const kinds=[...new Set(allL.map(x=>x._kind))];ts.innerHTML='<option value="">全部类型</option>'+kinds.map(k=>`<option ${k===legalType?'selected':''}>${k}</option>`).join('');ts.dataset.filled='1';}
+ const q=legalQ.trim().toLowerCase();
+ const rows=allL.filter(x=>(legalCountry==='全部'||x.country===legalCountry)&&(!legalType||x._kind===legalType)&&(!q||[x.title_zh,x.title_original,x.summary,x.publisher,x.material_type,x.original_category,x.original_comment,x.enact_date,x.effective_date,x.revision_status].join(' ').toLowerCase().includes(q)));
+ $('legal-list').innerHTML=rows.length?rows.map(legalCard).join(''):empty('当前筛选下暂无相关法律条目。');
+}
+function setLegalCountry(c){legalCountry=c;renderLegal()}
+function goLegal(c){legalCountry=c||'全部';go('legal');renderLegal()}
+
 function renderCoverage(){
- const rows=countries.map(c=>{const e=ev.filter(x=>x.country===c).length,m=materials.filter(x=>x.country===c).length,s=sources.filter(x=>x.country===c).length;return{c,e,m,s}});
- const maxE=Math.max(1,...rows.map(r=>r.e)),maxM=Math.max(1,...rows.map(r=>r.m)),maxS=Math.max(1,...rows.map(r=>r.s));
- $('cover-table').innerHTML=`<thead><tr><th>国家</th><th>历史事件</th><th>研究资料</th><th>信息源</th></tr></thead><tbody>`+
- rows.map(r=>`<tr><td><span class="cname" style="--rc:${CC[r.c]}"><i></i>${r.c}</span></td>
-  <td>${r.e}<span class="mini-track" style="--rc:${CC[r.c]}"><i style="width:${100*r.e/maxE}%"></i></span></td>
+ const legalN=c=>legalItems().filter(x=>x.country===c).length;
+ const rows=countries.map(c=>{const e=ev.filter(x=>x.country===c).length,m=materials.filter(x=>x.country===c).length,s=sources.filter(x=>x.country===c).length,l=legalN(c);return{c,e,m,s,l}});
+ const maxE=Math.max(1,...rows.map(r=>r.e)),maxM=Math.max(1,...rows.map(r=>r.m)),maxS=Math.max(1,...rows.map(r=>r.s)),maxL=Math.max(1,...rows.map(r=>r.l));
+ $('cover-table').innerHTML=`<thead><tr><th>国家</th><th>研究资料</th><th>历史事件</th><th>信息源</th><th>相关法律</th></tr></thead><tbody>`+
+ rows.map(r=>`<tr>
+  <td><span class="cname" style="--rc:${CC[r.c]}" onclick="goLegal('${r.c}')" title="查看${r.c}相关法律"><i></i>${r.c}</span></td>
   <td>${r.m}<span class="mini-track" style="--rc:${CC[r.c]}"><i style="width:${100*r.m/maxM}%"></i></span></td>
-  <td>${r.s}<span class="mini-track" style="--rc:${CC[r.c]}"><i style="width:${100*r.s/maxS}%"></i></span></td></tr>`).join('')+`</tbody>`;
+  <td>${r.e}<span class="mini-track" style="--rc:${CC[r.c]}"><i style="width:${100*r.e/maxE}%"></i></span></td>
+  <td>${r.s}<span class="mini-track" style="--rc:${CC[r.c]}"><i style="width:${100*r.s/maxS}%"></i></span></td>
+  <td><span class="legal-num" onclick="goLegal('${r.c}')" title="查看${r.c}相关法律">${r.l}</span><span class="mini-track" style="--rc:${CC[r.c]}"><i style="width:${100*r.l/maxL}%"></i></span></td>
+ </tr>`).join('')+`</tbody>`;
 }
 
 function record(x){
  const rc=CC[x.country]||'#f0932b';
  const typeLabel=x._type==='研究资料'?mtypeGroup(x.mtype):(x.kind||x._type||'资料');
- return `<article class="record" style="--rc:${rc}"><h3>${esc(x.title)}</h3>
- ${x.origTitle&&x.origTitle!==x.title?`<p class="orig">${esc(x.origTitle)}</p>`:''}
- <div class="meta"><span class="chip c-country" style="--rc:${rc}">${esc(x.country||'区域')}</span><span class="chip">${esc(topicGroup(x.topic))}</span><span class="chip c-type">${esc(typeLabel)}</span><span>${esc(x.date||'日期未标注')}</span>${x.source?`<span>· ${esc(x.source)}</span>`:''}</div>
- <p>${esc(x.summary||x.notes||'暂无摘要')}</p>
- ${x.url?`<a href="${esc(x.url)}" target="_blank" rel="noopener">查看原始来源 ${ic('ext')}</a>`:'<span class="smallmuted">暂无可核验原始链接</span>'}</article>`;
+ const title=x.title_zh||x.title||'未命名资料';
+ const orig=x.origTitle||(x.title_zh&&x.title?x.title:'');
+ const src=(x.source&&!/用户汇总|用户资料|汇总资料表/.test(x.source))?x.source:'';
+ return `<article class="record" style="--rc:${rc}"><h3>${esc(title)}</h3>
+ ${orig&&orig!==title?`<p class="orig">${esc(orig)}</p>`:''}
+ <div class="meta"><span class="chip c-country" style="--rc:${rc}">${esc(x.country||'区域')}</span><span class="chip">${esc(topicGroup(x.topic))}</span><span class="chip c-type">${esc(typeLabel)}</span><span>${esc(x.date||'日期未标注')}</span>${src?`<span>· ${esc(src)}</span>`:''}</div>
+ <p>${esc(x.summary_zh||x.summary||x.notes||'暂无摘要')}</p>
+ ${x.url?`<a href="${esc(x.url)}" target="_blank" rel="noopener">查看原始来源 ${ic('ext')}</a>`:'<span class="smallmuted">暂无原始链接</span>'}</article>`;
 }
 function empty(m){return `<div class="empty">${ic('empty')}<div>${esc(m)}</div></div>`}
 
@@ -757,47 +1079,309 @@ function renderTimeline(){
  $('timeline-list').innerHTML=Object.keys(years).sort().reverse().map(y=>`<div class="year">${esc(y)}</div>${years[y].sort((a,b)=>(b.event_date||'').localeCompare(a.event_date||'')).map(x=>`<div class="tlitem">${record({...x,_type:x.kind,date:x.event_date})}</div>`).join('')}`).join('')||empty('当前筛选条件下没有事件记录。');
 }
 
-function renderCompare(){
- const dims=[['平台市场与行业发展',['平台市场与行业发展']],['劳动身份与法律政策',['劳动身份与法律政策']],['收入算法与工作条件',['收入、算法与工作条件']],['社会保障与职业安全',['社会保障与职业安全']],['集体协商与争议解决',['集体协商与劳动争议']]];
- let html='<thead><tr><th>研究维度</th>'+countries.map(c=>`<th>${c}</th>`).join('')+'</tr></thead><tbody>';
- dims.forEach(([d,aliases])=>{html+=`<tr><td>${d}</td>`+countries.map(c=>{const n=ev.filter(x=>x.country===c&&aliases.includes(topicGroup(x.topic))).length;return `<td><button onclick="compareDrill('${c}','${aliases[0]}')">${n} 条</button></td>`}).join('')+'</tr>'});
- $('matrix').innerHTML=html+'</tbody>';
-}
-function compareDrill(c,t){$('lib-country').value=c;$('lib-topic').value=t;go('library');renderLibrary()}
+/* 六国比较矩阵独立页已按需求移除；总览页保留六国覆盖统计表 */
 
 function renderMonitor(){
- $('mon-sources').textContent=sources.length;$('mon-count').textContent=arts.length;$('mon-runs').textContent=runs.length;
+ $('mon-sources').textContent=sources.length;$('mon-count').textContent=arts.length;
  $('source-list').innerHTML=sources.map(x=>{const rc=CC[x.country]||'#f0932b';
   return `<article class="source-card"><h3><span class="s-ico">${ic('source')}</span>${esc(x.source_name)}</h3>
   <div class="meta"><span class="chip c-country" style="--rc:${rc}">${esc(x.country)}</span><span class="chip">${esc(x.source_type)}</span>${(x.priority&&x.priority!=='待评估')?`<span class="chip c-kind">${esc(x.priority)}</span>`:''}</div>
   <p>${esc(x.notes||'')}</p><a href="${esc(x.url)}" target="_blank" rel="noopener" style="color:#d9731f;font-size:11.5px;font-weight:700;text-decoration:none;display:inline-flex;gap:4px;align-items:center">访问信息源 ${ic('ext')}</a></article>`}).join('')||empty('暂无信息源目录');
- $('run-list').innerHTML=runs.map(r=>`<article class="record" style="--rc:#4f9fe0"><h3>采集任务 #${r.id}</h3><div class="meta"><span>开始 ${esc(r.started_utc||'—')}</span><span>结束 ${esc(r.finished_utc||'—')}</span></div><p>检查信息源 ${r.sources_checked||0} · 扫描 ${r.items_scanned||0} · 接受候选 ${r.items_accepted||0} · 新增 ${r.items_inserted||0}</p>${r.errors&&r.errors!=='[]'?`<p class="smallmuted">${esc(r.errors)}</p>`:'<span class="chip">无记录错误</span>'}</article>`).join('')||empty('暂无采集运行日志。部署环境运行 monitor.py 后将在此显示。');
  $('monitor-results').innerHTML=arts.map(x=>record({...x,_type:'动态候选',date:(x.published_utc||'').slice(0,10)})).join('')||empty('数据库中暂无自动采集的新闻候选。');
 }
 
-function briefRows(){const c=$('brief-country').value,t=$('brief-topic').value,range=$('brief-range').value,cut=range==='all'?null:new Date(Date.now()-Number(range)*864e5).toISOString().slice(0,10);return all.filter(x=>(c==='全部国家'||x.country===c)&&(!t||topicGroup(x.topic)===t)&&(!cut||!x.date||x.date>=cut))}
-function makeBrief(){
- const rows=briefRows(),country=$('brief-country').value,kind=$('brief-kind').value,focus=$('brief-focus').value,grouped={};
- rows.forEach(x=>(grouped[x.country]??=[]).push(x));
- let out=`${kind}\n东南亚六国平台经济与劳动治理观察站\n生成日期：${new Date().toLocaleDateString('zh-CN')}\n资料范围：${country}；议题：${$('brief-topic').value||'全部议题'}\n\n一、资料覆盖说明\n本草稿根据当前数据库中 ${rows.length} 条记录整理，历史事件、研究资料与动态候选分别保留，条目均附原始来源链接。\n\n二、已收录资料梳理\n`;
- if(!rows.length)out+='当前筛选条件下没有可用记录，暂不能形成实质性国别判断。\n';
- Object.entries(grouped).forEach(([c,items])=>{out+=`\n【${c}】\n`;items.sort((a,b)=>(b.date||'').localeCompare(a.date||'')).forEach((x,i)=>{out+=`${i+1}. ${x.title}（${x.date||'日期未标注'}；${topicGroup(x.topic)}）\n   ${x.summary||x.notes||'暂无摘要'}\n   来源：${x.source||'未注明'} ${x.url||''}\n`})});
- out+=`\n三、研究关注点\n${focus||'建议结合各国劳动身份认定、薪酬与劳动条件、社会保障及争议解决制度，对上述资料进行比较与分析。'}\n\n四、资料来源\n以上条目均附原始链接，可点击追溯；本文件为数据库证据整理草稿。`;
- window.briefText=out;$('brief-output').textContent=out;
+function briefNormDate(d){const m=String(d||'').match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);return m?`${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`:String(d||'')}
+function briefRows(){const c=$('brief-country').value,t=$('brief-topic').value,range=$('brief-range').value,cut=range==='all'?null:new Date(Date.now()-Number(range)*864e5).toISOString().slice(0,10);return all.filter(x=>(c==='全部国家'||x.country===c)&&(!t||topicGroup(x.topic)===t)&&(!cut||!x.date||briefNormDate(x.date)>=cut))}
+function briefTypeLabel(x){return x.group||x._type||'资料'}
+function briefModel(){
+ const c=$('brief-country').value,t=$('brief-topic').value,range=$('brief-range').value,kind=$('brief-kind').value,focus=$('brief-focus').value;
+ const cut=range==='all'?null:new Date(Date.now()-Number(range)*864e5).toISOString().slice(0,10);
+ const rows=all.filter(x=>(c==='全部国家'||x.country===c)&&(!t||topicGroup(x.topic)===t)&&(!cut||!x.date||briefNormDate(x.date)>=cut));
+ const groups={};rows.forEach(x=>{(groups[x.country]??=[]).push(x)});
+ const sections=countryFilters.filter(k=>groups[k]&&groups[k].length).map(k=>({country:k,items:groups[k].slice().sort((a,b)=>briefNormDate(b.date).localeCompare(briefNormDate(a.date)))}));
+ let n=0;const sources=[];
+ sections.forEach(s=>s.items.forEach(x=>{n++;x._srcNo=n;sources.push({n,title:x.title,source:x.source,date:x.date,url:x.url,country:x.country})}));
+ const byCountry={},byType={};
+ rows.forEach(x=>{byCountry[x.country]=(byCountry[x.country]||0)+1;const g=briefTypeLabel(x);byType[g]=(byType[g]||0)+1});
+ const dates=rows.map(x=>briefNormDate(x.date)).filter(Boolean).sort();
+ const span=dates.length?`${dates[0]} 至 ${dates[dates.length-1]}`:'日期未标注';
+ const legal=legalItems().filter(x=>(c==='全部国家'||x.country===c)&&(!t||topicGroup(x.topic)===t)&&(!cut||!x.published_date||briefNormDate(x.published_date)>=cut));
+ return {c,t,range,kind,focus,cut,rows,sections,sources,byCountry,byType,span,legal,generated:new Date().toLocaleDateString('zh-CN')};
 }
-function copyBrief(){if(window.briefText)navigator.clipboard?.writeText(window.briefText).then(()=>alert('已复制简报文本')).catch(()=>alert('浏览器未授予剪贴板权限'))}
-function downloadBrief(){if(!window.briefText)makeBrief();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([window.briefText],{type:'text/plain;charset=utf-8'}));a.download='政策简报草稿.txt';a.click();URL.revokeObjectURL(a.href)}
+function briefDocHTML(m){
+ let h=`<div class="bd-head"><div class="bd-kicker">SOUTHEAST ASIA PLATFORM ECONOMY MONITOR · 政策简报证据底稿</div><h1>${esc(m.kind)}</h1>
+ <div class="bd-meta"><span>覆盖范围：<b>${esc(m.c)}</b></span><span>研究议题：<b>${esc(m.t||'全部议题')}</b></span><span>资料时间：<b>${esc(m.span)}</b></span><span>生成日期：<b>${esc(m.generated)}</b></span><span>条目数量：<b>${m.rows.length}</b> 条</span><span>法律文本：<b>${m.legal.length}</b> 件</span></div></div>
+ <div class="bd-note">本报告为<b>证据整理底稿</b>：按当前筛选条件汇编观察站数据库内已核验资料，每条均附来源编号与原文链接，供研究引用与改写；报告不自动生成分析性结论，政策判断与建议需结合研究判断，或在阶段二使用 AI 综合功能。</div>
+ <h2>一、资料概览</h2><div class="bd-stat">${Object.entries(m.byCountry).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<span>${esc(k)} ${v}</span>`).join('')}</div>
+ <div class="bd-stat">${Object.entries(m.byType).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<span>${esc(k)} ${v}</span>`).join('')}</div>
+ <h2>二、分国别与区域政策动态</h2>`;
+ if(!m.sections.length)h+='<div class="bd-empty">无匹配动态条目。</div>';
+ m.sections.forEach(s=>{h+=`<h3>${esc(s.country)} <span style="font-weight:400;color:#9a8468;font-size:11px">（${s.items.length} 条）</span></h3>`;
+  s.items.forEach(x=>{h+=`<div class="bd-item"><div class="bd-t"><span class="bd-tag">${esc(briefTypeLabel(x))}</span>${esc(x.title)} <sup>[${x._srcNo}]</sup></div>
+   <div class="bd-d">${esc(x.date||'日期未标注')}${x.topic?` · ${esc(topicGroup(x.topic))}`:''}</div>
+   ${x.summary?`<div class="bd-s">${esc(x.summary)}</div>`:''}
+   <div class="bd-src">来源：${esc(x.source||'未注明')}${x.url?` · <a href="${esc(x.url)}" target="_blank" rel="noopener">原文链接</a>`:''}</div></div>`})});
+ h+=`<h2>三、相关法律与政策时间线</h2>`;
+ if(!m.legal.length)h+='<div class="bd-empty">当前筛选下无符合官方文本白名单的法律文件。</div>';
+ else{h+=`<table><thead><tr><th>名称</th><th>类型</th><th>颁布 / 生效</th><th>来源</th></tr></thead><tbody>`;
+  m.legal.forEach(x=>{const d=[x.enact_date?`颁布 ${x.enact_date}`:'',x.effective_date?`生效 ${x.effective_date}`:''].filter(Boolean).join('；')||(x.published_date||'日期未标注');
+   h+=`<tr><td>${esc(x.title_zh||x.title_original||'未命名')}${x.title_zh&&x.title_original&&x.title_original!==x.title_zh?`<div style="color:#9a8468;font-size:10.5px">${esc(x.title_original)}</div>`:''}</td><td>${esc(x._kind)}</td><td style="white-space:nowrap">${esc(d)}</td><td>${x.url?`<a href="${esc(x.url)}" target="_blank" rel="noopener">原文</a>`:'—'}</td></tr>`});
+  h+=`</tbody></table>`}
+ h+=`<h2>四、来源清单</h2>`;
+ m.sources.forEach(s=>{h+=`<div class="bd-ref">[${s.n}] ${esc(s.title)} — ${esc(s.source||'未注明')}，${esc(s.date||'日期未标注')}${s.url?` · <a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.url)}</a>`:''}</div>`});
+ h+=`<h2>五、待分析重点（用户补充）</h2><div class="bd-s">${esc(m.focus||'未填写。建议围绕劳动者身份认定、薪酬与劳动条件、社会保障、集体协商与争议解决、平台监管执行等维度展开比较分析。')}</div>`;
+ return h;
+}
+function renderBrief(){
+ const m=briefModel();window.briefModel=m;const el=$('brief-output');
+ if(!m.rows.length){el.innerHTML='<div class="bd-empty">当前筛选条件下没有可用记录，请放宽国家、议题或时间范围。</div>';window.briefMD='';return}
+ el.innerHTML=`<div class="brief-doc">${briefDocHTML(m)}</div>`;
+ window.briefMD=briefMarkdown(m);
+}
+function briefMarkdown(m){
+ const L=[];
+ L.push(`# ${m.kind}`);
+ L.push(`**东南亚六国平台经济与劳动治理观察站 · 政策简报证据底稿**`);
+ L.push(`- 覆盖范围：${m.c}　研究议题：${m.t||'全部议题'}　资料时间：${m.span}　生成日期：${m.generated}`);
+ L.push(`- 条目数量：${m.rows.length} 条；法律文本：${m.legal.length} 件`);
+ L.push(`> 本报告为证据整理底稿，每条附来源编号与原文链接；分析性结论需结合研究判断。`);
+ L.push(`## 一、资料概览`);
+ L.push(`- 国别分布：${Object.entries(m.byCountry).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`${k} ${v}`).join('；')}`);
+ L.push(`- 类型分布：${Object.entries(m.byType).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`${k} ${v}`).join('；')}`);
+ L.push(`## 二、分国别与区域政策动态`);
+ m.sections.forEach(s=>{L.push(`### ${s.country}（${s.items.length}）`);s.items.forEach(x=>{L.push(`- **${x.title}** [${x._srcNo}]（${x.date||'日期未标注'}；${briefTypeLabel(x)}）`);if(x.summary)L.push(`  - ${x.summary}`);L.push(`  - 来源：${x.source||'未注明'}${x.url?` ${x.url}`:''}`)})});
+ L.push(`## 三、相关法律与政策时间线`);
+ if(!m.legal.length)L.push(`当前筛选下无符合官方文本白名单的法律文件。`);
+ else m.legal.forEach(x=>{const d=[x.enact_date?`颁布${x.enact_date}`:'',x.effective_date?`生效${x.effective_date}`:''].filter(Boolean).join('；')||x.published_date||'日期未标注';L.push(`- **${x.title_zh||x.title_original||'未命名'}**（${x._kind}；${d}）${x.url?` ${x.url}`:''}`)});
+ L.push(`## 四、来源清单`);
+ m.sources.forEach(s=>{L.push(`[${s.n}] ${s.title} — ${s.source||'未注明'}，${s.date||'日期未标注'}${s.url?` ${s.url}`:''}`)});
+ L.push(`## 五、待分析重点`);L.push(m.focus||'未填写。');
+ return L.join('\n');
+}
+function makeBrief(){renderBrief()}
+function copyBrief(){const txt=window.aiMD||window.briefMD;if(!txt){alert('请先点击「生成简报并下载 PDF」。');return}navigator.clipboard?.writeText(txt).then(()=>alert('已复制简报文本（Markdown）')).catch(()=>alert('浏览器未授予剪贴板权限'))}
+function downloadBrief(){const txt=window.aiMD||window.briefMD;if(!txt){alert('请先点击「生成简报并下载 PDF」。');return}const c=(window.aiModel&&window.aiModel.c)||(window.briefModel&&window.briefModel.c)||'全部国家';const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain;charset=utf-8'}));a.download=`政策简报_${c}_${new Date().toISOString().slice(0,10)}.txt`;a.click();URL.revokeObjectURL(a.href)}
+function downloadBriefWord(){
+ if(!window.briefModel)makeBrief();if(!window.briefModel)return;
+ const body=$('brief-output').innerHTML;
+ const css=`@page{size:A4;margin:2.2cm}body{font-family:"Songti SC","SimSun","Times New Roman",serif;font-size:11pt;line-height:1.75;color:#222}h1{font-size:19pt;margin:0 0 8pt}h2{font-size:14pt;border-left:4px solid #b07a2e;padding-left:8px;margin:16pt 0 8pt}h3{font-size:12pt;color:#8a5410;margin:10pt 0 4pt}.bd-kicker{font-size:8pt;letter-spacing:1px;color:#b07a2e;font-weight:bold}.bd-meta{font-size:9.5pt;color:#555;margin:6pt 0}.bd-meta span{display:inline-block;margin-right:16pt}.bd-note{background:#fbf2e3;border-left:3px solid #e0a94e;padding:8pt 10pt;font-size:9.5pt;color:#6a543d;margin:10pt 0}.bd-stat span{display:inline-block;background:#f6ecdb;border:1px solid #e7d8c3;border-radius:999px;padding:2pt 10pt;font-size:9.5pt;margin:2pt 6pt 2pt 0}.bd-item{padding:6pt 0;border-bottom:1px dashed #ddd}.bd-t{font-weight:bold;font-size:10.5pt}.bd-d{font-size:9pt;color:#888;margin:2pt 0}.bd-s{font-size:10pt}.bd-src{font-size:8.5pt;color:#777;margin-top:2pt}.bd-tag{font-size:8.5pt;background:#efe2cc;color:#8a5410;border-radius:4px;padding:1pt 6pt;margin-right:5pt}.bd-ref{font-size:9pt;color:#555;padding:3pt 0;border-bottom:1px dotted #ddd}.bd-ref a,.bd-src a{color:#b07a2e;text-decoration:none;word-break:break-all}table{width:100%;border-collapse:collapse;font-size:9.5pt}th,td{border-bottom:1px solid #ddd;padding:5pt 6pt;text-align:left;vertical-align:top}th{background:#f8eedd}.bd-empty{color:#888;font-size:10pt;padding:10pt 0}`;
+ const html=`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>政策简报</title><!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom></w:WordDocument></xml><![endif]--><style>${css}</style></head><body>${body}</body></html>`;
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff',html],{type:'application/msword;charset=utf-8'}));a.download=`政策简报_${window.briefModel.c}_${window.briefModel.generated}.doc`;a.click();URL.revokeObjectURL(a.href);
+}
+
+/* ================= AI 政策简报生成（OpenAI 兼容；Key 仅存本地浏览器） ================= */
+const AI_VENDORS={
+ doubao:{base:'https://ark.cn-beijing.volces.com/api/v3',model:'doubao-seed-1-6-250615'},
+ deepseek:{base:'https://api.deepseek.com',model:'deepseek-chat'},
+ openai:{base:'https://api.openai.com/v1',model:'gpt-4o-mini'},
+ custom:{base:'',model:''}
+};
+const AI_CFG_KEY='pm_ai_cfg_v1';
+let aiAbort=null;
+function aiLoadCfg(){try{return JSON.parse(localStorage.getItem(AI_CFG_KEY)||'{}')}catch(e){return {}}}
+function aiSaveCfg(){const tv=$('ai-temp');const cfg={vendor:$('ai-vendor').value,base:$('ai-base').value.trim(),model:$('ai-model').value.trim(),key:$('ai-key').value.trim(),temp:tv?parseFloat(tv.value||'0.3'):0.3};try{localStorage.setItem(AI_CFG_KEY,JSON.stringify(cfg))}catch(e){}}
+function initAiSettings(){
+ const cfg=aiLoadCfg();const v=$('ai-vendor');if(!v)return;
+ v.value=cfg.vendor||'deepseek';
+ $('ai-base').value=cfg.base||AI_VENDORS[v.value].base;
+ $('ai-model').value=cfg.model||AI_VENDORS[v.value].model;
+ $('ai-key').value=cfg.key||'';
+ ['ai-vendor','ai-base','ai-model','ai-key'].forEach(id=>{const el=$(id);if(el)el.addEventListener('change',aiSaveCfg)});
+}
+function onAiVendorChange(){const v=$('ai-vendor').value;const p=AI_VENDORS[v];if(p&&v!=='custom'){$('ai-base').value=p.base;$('ai-model').value=p.model}aiSaveCfg()}
+function openAiKeyModal(){initAiSettings();$('ai-key-modal').hidden=false;setTimeout(()=>$('ai-key').focus(),60)}
+function closeAiKeyModal(){$('ai-key-modal').hidden=true}
+function aiCollectCfg(){aiSaveCfg();return {vendor:$('ai-vendor').value,base:$('ai-base').value.trim(),model:$('ai-model').value.trim(),key:$('ai-key').value.trim(),temp:0.3}}
+function aiSetTest(msg,kind){const s=$('ai-test-status');if(!s)return;s.textContent=msg||'';s.className='ai-test-status'+(kind?' '+kind:'')}
+async function testAiConnection(){
+ const cfg=aiCollectCfg();
+ if(!cfg.key||!cfg.base||!cfg.model){aiSetTest('请先填写 Base URL、模型与 API Key。','err');return}
+ aiSetTest('正在测试连接…');
+ try{
+  const ctrl=new AbortController();const to=setTimeout(()=>ctrl.abort(),20000);
+  const r=await fetch(cfg.base.replace(/\/+$/,'')+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+cfg.key},body:JSON.stringify({model:cfg.model,messages:[{role:'user',content:'ping'}],max_tokens:5,temperature:0}),signal:ctrl.signal});
+  clearTimeout(to);
+  if(!r.ok){const t=await r.text().catch(()=> '');aiSetTest('连接失败 HTTP '+r.status+'：'+t.slice(0,220),'err');return}
+  const j=await r.json();aiSetTest('连接成功，模型返回：'+(j.choices?.[0]?.message?.content||'ok'),'ok');
+ }catch(e){aiSetTest('连接异常：'+(e.name==='AbortError'?'超时（20s）':e.message)+'。若为 CORS/网络错误，可改用本地脚本 generate_brief.py --ai。','err')}
+}
+function saveAiKeyAndGenerate(){aiSaveCfg();closeAiKeyModal();generateBriefPdf()}
+function aiEvidenceKey(x){return x.material_id||x.url||x.title_zh||x.title||''}
+function aiBuildEvidence(m,limit){
+ const legal=m.legal||[];const rows=m.rows||[];
+ const lawKeys=new Set(legal.map(aiEvidenceKey));
+ const weight=x=>{const g=briefTypeLabel(x);if(g==='研究资料')return 2;if(g==='动态候选')return 3;return 4};
+ const rest=rows.filter(x=>!lawKeys.has(aiEvidenceKey(x))).slice().sort((a,b)=>{const w=weight(a)-weight(b);if(w)return w;return briefNormDate(b.date).localeCompare(briefNormDate(a.date))});
+ const picked=[...legal,...rest].slice(0,limit);
+ const sources=[];const lines=[];
+ picked.forEach((x,i)=>{const n=i+1;const isLaw=legal.includes(x);
+  const title=x.title_zh||x.title||x.title_original||'未命名';
+  const summ=String(x.summary||'').replace(/\s+/g,' ').slice(0,320);
+  const src=x.source||x.publisher||(isLaw?'官方法律文本':'');
+  const meta=[x.country,x.date||x.published_date||'',isLaw?('法律文本·'+(x._kind||'')):briefTypeLabel(x),src].filter(Boolean).join(' / ');
+  lines.push(`[${n}] ${title}\n    元数据：${meta}\n    摘要：${summ||'（无摘要，见原文）'}\n    来源URL：${x.url||'无'}`);
+  sources.push({n,title,source:src,date:x.date||x.published_date||'',url:x.url||'',country:x.country});
+ });
+ return {text:lines.join('\n\n'),sources};
+}
+function aiBuildMessages(m,ev,opts){
+ const sys=`你是「平台之下·东南亚六国平台经济与劳动治理观察站」的政策研究助手，服务于学术与政策研究。请严格依据用户提供的【证据包】撰写中文政策简报。
+硬性要求：
+1. 只使用证据包中的事实、数据、法条与日期；不得编造证据中没有的数字、法律名称、生效日期或案例；证据不足处明确写「（待核实）」。
+2. 正文关键事实、数据、法条后用方括号编号引用，如 [3]，编号必须对应证据包；不得引用证据包之外的来源。
+3. 文风：克制、准确、去 AI 味的智库政策报告体，中文为主，专业术语可附英文原文；不使用 emoji、不堆砌套话、不写空泛口号。
+4. 区分「证据支持的事实」与「基于证据的分析/建议」；建议须可操作并明确标注为建议。
+5. 输出 Markdown；横向比较用 Markdown 表格，列名清晰；文末必须附「## 来源清单」，逐条列出正文引用到的编号、标题、机构、日期与 URL（照抄证据包）。`;
+ const scope=`报告类型：${m.kind}\n覆盖范围：${m.c}\n研究议题：${m.t||'全部议题'}\n资料时间：${m.span}\n用户补充关注重点：${m.focus||'无'}\n证据条目数：${ev.sources.length}（其中法律文本 ${m.legal.length} 件）`;
+ const sec=[];
+ if(opts.summary)sec.push('执行摘要（300-500字，给出核心判断与最关键建议，不堆砌条目）');
+ if(opts.country)sec.push('分国别/区域政策要点（按覆盖范围内的国家/区域分节；每节归纳立法与监管、平台劳动治理、典型判例/执法、待核实点，事实带[n]）');
+ if(opts.compare&&(m.c==='全部国家'||m.sections.length>1))sec.push('六国横向比较（按劳动者身份认定、社会保障与职业伤害、集体协商与争议解决、平台监管与算法治理等维度，用 Markdown 表格对比，单元格带[n]；若范围仅一国则跳过本板块）');
+ if(opts.advice)sec.push('政策建议与风险提示（基于证据提炼可借鉴做法与研究/出海风险，明确标注为建议，克制不夸大）');
+ sec.push('证据缺口与后续核查建议（列出证据不足、日期/口径存疑、需补官方原文的点）');
+ const user=`【报告元信息】\n${scope}\n\n【请输出的板块】\n${sec.map((s,i)=>(i+1)+'. '+s).join('\n')}\n\n【证据包】\n${ev.text}\n\n请直接输出 Markdown 报告正文（不要输出额外说明），标题用一级标题，来源清单放最后。`;
+ return [{role:'system',content:sys},{role:'user',content:user}];
+}
+async function callAi(cfg,messages){
+ const ctrl=new AbortController();aiAbort=ctrl;
+ const to=setTimeout(()=>ctrl.abort(),120000);
+ let r;
+ try{r=await fetch(cfg.base.replace(/\/+$/,'')+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+cfg.key},body:JSON.stringify({model:cfg.model,messages,temperature:cfg.temp,stream:false}),signal:ctrl.signal})}
+ finally{clearTimeout(to)}
+ if(!r.ok){const t=await r.text().catch(()=> '');let msg='HTTP '+r.status;try{const j=JSON.parse(t);msg+='：'+(j.error?.message||j.message||t.slice(0,300))}catch(e){msg+='：'+t.slice(0,300)}throw new Error(msg)}
+ const j=await r.json();const content=j.choices?.[0]?.message?.content;
+ if(!content)throw new Error('模型返回为空：'+JSON.stringify(j).slice(0,300));
+ return content;
+}
+function setBriefStatus(msg,kind){const el=$('brief-output');if(!el)return;el.textContent=msg||'';el.className='briefout'+(kind==='err'?' brief-err':'')}
+async function generateBriefPdf(){
+ const cfg=aiCollectCfg();
+ if(!cfg.key||!cfg.base||!cfg.model){openAiKeyModal();return}
+ const m=briefModel();window.aiModel=m;
+ if(!m.rows.length){setBriefStatus('当前筛选条件下没有可用证据，请放宽国家、议题或时间范围。','err');return}
+ const opts={summary:true,country:true,compare:true,advice:true};
+ const ev=aiBuildEvidence(m,60);window.aiEvidence=ev;
+ const messages=aiBuildMessages(m,ev,opts);
+ const btn=$('brief-generate');if(btn)btn.disabled=true;
+ setBriefStatus('正在组装 '+ev.sources.length+' 条证据并调用模型，约需 20–90 秒，请勿关闭页面…');
+ let md;
+ try{ md=await callAi(cfg,messages); }
+ catch(e){
+  if(e.name==='AbortError')setBriefStatus('已停止生成。');
+  else setBriefStatus('生成失败：'+e.message+'。可在弹窗中检查 Key / 网络，或改用本地脚本 generate_brief.py --ai。','err');
+  if(btn)btn.disabled=false;return;
+ }
+ window.aiMD=md;
+ window.aiReportHTML=`<div class="md-body">${renderMarkdown(md)}</div>${aiSourcesIndexHTML(ev)}`;
+ const pr=$('print-report');if(pr)pr.innerHTML=window.aiReportHTML;
+ renderBriefResult(ev);
+ printAiBrief();
+ if(btn)btn.disabled=false;
+}
+function renderBriefResult(ev){
+ const el=$('brief-output');if(!el)return;
+ el.className='briefout brief-result';
+ el.innerHTML=`<div class="brief-ok">已生成简报（${ev.sources.length} 条证据，含来源索引）。已打开打印窗口：目标打印机选择「<b>另存为 PDF</b>」即可保存为矢量中文 PDF（自动分页、文字可复制、链接可点击）。若打印窗口未弹出，可点下方按钮。</div>
+ <div class="brief-result-actions">
+  <button class="btn" type="button" onclick="printAiBrief()">打印 / 另存为 PDF（推荐）</button>
+  <button class="btn light" type="button" onclick="downloadAiPdf()">直接下载位图 PDF</button>
+ </div>`;
+}
+function printAiBrief(){
+ if(!window.aiMD){alert('请先点击「生成简报并下载 PDF」。');return}
+ const pr=$('print-report');
+ if(pr)pr.innerHTML=window.aiReportHTML||'';
+ setTimeout(()=>{try{window.print()}catch(e){alert('打印窗口被浏览器拦截，请点「打印 / 另存为 PDF」按钮。')}},250);
+}
+async function downloadAiPdf(){
+ if(!window.aiMD){alert('请先生成简报。');return}
+ const host=$('pdf-render');
+ if(host.parentElement!==document.body)document.body.appendChild(host);
+ host.style.cssText='position:static!important;left:auto!important;top:auto!important;width:794px!important;max-width:794px!important;background:#ffffff!important;visibility:visible!important;opacity:1!important;z-index:auto!important;';
+ host.innerHTML=window.aiReportHTML||'';
+ const ov=ensurePdfOverlay();ov.hidden=false;
+ try{
+  await exportPdf(host,`AI政策简报_${window.aiModel?.c||'全部国家'}_${window.aiModel?.generated||''}.pdf`);
+  setBriefStatus('已直接下载位图 PDF。若排版不理想，推荐用「打印 / 另存为 PDF」获得矢量中文 PDF。');
+ }catch(e){
+  setBriefStatus('位图 PDF 生成失败：'+e.message+'，请改用「打印 / 另存为 PDF」。','err');
+ }finally{
+  ov.hidden=true;host.style.cssText='';
+ }
+}
+function ensurePdfOverlay(){
+ let ov=$('pdf-overlay');
+ if(!ov){ov=document.createElement('div');ov.id='pdf-overlay';ov.hidden=true;ov.innerHTML='<div class="pdf-overlay-card"><span class="pdf-overlay-spinner"></span><span>正在排版并生成 PDF，请勿关闭页面…</span></div>';document.body.appendChild(ov);}
+ return ov;
+}
+function renderMarkdown(src){
+ if(!src)return '';
+ const lines=String(src).replace(/\r\n/g,'\n').split('\n');
+ const inline=s=>{s=esc(s);s=s.replace(/`([^`]+)`/g,'<code>$1</code>');s=s.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g,'<img alt="$1" src="$2" style="max-width:100%">');s=s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');s=s.replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');s=s.replace(/(^|[^*])\*([^*\n]+)\*/g,'$1<em>$2</em>');return s};
+ let html='',i=0;
+ while(i<lines.length){
+  const ln=lines[i];
+  if(/^\s*```/.test(ln)){const buf=[];i++;while(i<lines.length&&!/^\s*```/.test(lines[i])){buf.push(lines[i]);i++}i++;html+=`<pre><code>${esc(buf.join('\n'))}</code></pre>`;continue}
+  if(!ln.trim()){i++;continue}
+  if(ln.includes('|')&&i+1<lines.length&&/^\s*\|?[\s:|-]+\|?\s*$/.test(lines[i+1])&&lines[i+1].includes('-')){
+   const splitRow=r=>r.split('|').map(c=>c.trim()).filter((c,idx,arr)=>!(idx===0&&c==='')&&!(idx===arr.length-1&&c===''));
+   const head=splitRow(ln);i+=2;const rows=[];
+   while(i<lines.length&&lines[i].includes('|')&&lines[i].trim()){rows.push(splitRow(lines[i]));i++}
+   html+='<table><thead><tr>'+head.map(h=>`<th>${inline(h)}</th>`).join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+head.map((_,k)=>`<td>${inline(r[k]||'')}</td>`).join('')+'</tr>').join('')+'</tbody></table>';continue}
+  const h=ln.match(/^(#{1,6})\s+(.*)$/);
+  if(h){html+=`<h${h[1].length}>${inline(h[2])}</h${h[1].length}>`;i++;continue}
+  if(/^\s*>\s?/.test(ln)){const buf=[];while(i<lines.length&&/^\s*>\s?/.test(lines[i])){buf.push(lines[i].replace(/^\s*>\s?/,''));i++}html+=`<blockquote>${buf.map(inline).join('<br>')}</blockquote>`;continue}
+  if(/^\s*[-*]\s+/.test(ln)){const items=[];while(i<lines.length&&/^\s*[-*]\s+/.test(lines[i])){items.push(lines[i].replace(/^\s*[-*]\s+/,''));i++}html+='<ul>'+items.map(t=>`<li>${inline(t)}</li>`).join('')+'</ul>';continue}
+  if(/^\s*\d+[.)]\s+/.test(ln)){const items=[];while(i<lines.length&&/^\s*\d+[.)]\s+/.test(lines[i])){items.push(lines[i].replace(/^\s*\d+[.)]\s+/,''));i++}html+='<ol>'+items.map(t=>`<li>${inline(t)}</li>`).join('')+'</ol>';continue}
+  const buf=[ln];i++;
+  while(i<lines.length&&lines[i].trim()&&!/^(#{1,6})\s/.test(lines[i])&&!/^\s*[-*]\s/.test(lines[i])&&!/^\s*\d+[.)]\s/.test(lines[i])&&!/^\s*>\s?/.test(lines[i])&&!/^\s*```/.test(lines[i])&&!(lines[i].includes('|')&&i+1<lines.length&&/^\s*\|?[\s:|-]+\|?\s*$/.test(lines[i+1]||''))){buf.push(lines[i]);i++}
+  html+=`<p>${buf.map(inline).join('<br>')}</p>`;
+ }
+ return html;
+}
+function aiSourcesIndexHTML(ev){
+ if(!ev||!ev.sources||!ev.sources.length)return '';
+ const rows=ev.sources.map(s=>`<div class="bd-ref">[${s.n}] ${esc(s.title||'')} — ${esc(s.source||'')}，${esc(s.date||'')}${s.url?` · <a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.url)}</a>`:''}</div>`).join('');
+ return `<details class="ai-src-index" open><summary>附：本次证据来源索引（${ev.sources.length} 条，系统按编号生成，可追溯）</summary>${rows}</details>`;
+}
+async function exportPdf(el,filename){
+ const h2p=window.html2pdf;
+ if(!h2p)throw new Error('html2pdf 未加载');
+ const opt={
+  margin:[10,10,12,10],filename:filename,
+  image:{type:'jpeg',quality:0.97},
+  html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',windowWidth:820,
+   onclone:(doc)=>{const c=doc.getElementById('pdf-render');if(c){c.style.cssText='position:static!important;left:0!important;top:0!important;width:794px!important;max-width:794px!important;background:#ffffff!important;visibility:visible!important;opacity:1!important;z-index:auto!important;pointer-events:auto!important;';}}},
+  jsPDF:{unit:'mm',format:'a4'},
+  pagebreak:{mode:['css','legacy'],avoid:['tr','.bd-ref','.ai-src-index']}
+ };
+ const worker=h2p().set(opt).from(el);
+ const blob=await worker.outputPdf('blob');
+ if(!blob||blob.size<8000)throw new Error('PDF 渲染为空（'+(blob?blob.size:0)+' bytes）');
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),5000);
+}
+function printReportPdf(html){
+ const w=window.open('','_blank');
+ if(!w){alert('浏览器拦截了打印窗口，请允许弹窗后重试。');return}
+ w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>AI政策简报</title><style>@page{size:A4;margin:18mm}body{font-family:"Songti SC","SimSun","Times New Roman",serif;font-size:11pt;line-height:1.8;color:#222}h1{font-size:20pt}h2{font-size:14pt;border-left:4px solid #b07a2e;padding-left:8px}h3{font-size:12pt}table{width:100%;border-collapse:collapse;font-size:9.5pt}th,td{border:1px solid #ddd;padding:5pt 6pt;text-align:left;vertical-align:top}th{background:#f8eedd}blockquote{background:#fbf2e3;border-left:3px solid #e0a94e;padding:6pt 10pt}a{color:#b07a2e;word-break:break-all}.bd-ref{font-size:9pt;color:#555;padding:3pt 0;border-bottom:1px dotted #ddd}</style></head><body>'+html+'</body></html>');
+ w.document.close();w.focus();setTimeout(()=>{try{w.print()}catch(e){}},600);
+}
 
 function exportCSV(){const keys=['_type','date','country','title','topic','summary','source','url'];const csv=[keys.join(','),...all.map(r=>keys.map(k=>'"'+String(r[k]??'').replace(/"/g,'""')+'"').join(','))].join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='southeast-asia-platform-monitor.csv';a.click();URL.revokeObjectURL(a.href)}
 
-initSelect('lib-country',countries);initSelect('tl-country',countries);
-$('brief-country').insertAdjacentHTML('beforeend',countries.map(c=>`<option>${c}</option>`).join(''));
+initSelect('lib-country',countryFilters);initSelect('tl-country',countryFilters);
+$('brief-country').insertAdjacentHTML('beforeend','<option value="全部国家">全部国家</option>'+countryFilters.map(c=>`<option>${c}</option>`).join(''));
+initAiSettings();
 const topicSet=[...new Set(all.map(x=>topicGroup(x.topic)).filter(Boolean))];
 initSelect('lib-topic',topicSet);initSelect('tl-topic',topicSet);initSelect('brief-topic',topicSet);
 initSelect('lib-type',['历史事件','研究资料','动态候选','法律法规与政策','研究报告与学术','新闻与公告','其他']);
 document.querySelectorAll('#trend-seg button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('#trend-seg button').forEach(x=>x.classList.remove('on'));b.classList.add('on');trendGrain=b.dataset.g;renderTrend()}));
+$('legal-q').addEventListener('input',e=>{legalQ=e.target.value;renderLegal()});
+$('legal-type').addEventListener('change',e=>{legalType=e.target.value;renderLegal()});
 let __rz;window.addEventListener('resize',()=>{clearTimeout(__rz);__rz=setTimeout(()=>{if($('page-overview').classList.contains('active'))renderTrend()},180)});
-renderOverview();renderLibrary();renderCompare();renderTimeline();renderMonitor();
+renderOverview();renderLibrary();renderTimeline();renderMonitor();renderLegal();
 </script></body></html>'''
 
 OUT.parent.mkdir(parents=True, exist_ok=True)

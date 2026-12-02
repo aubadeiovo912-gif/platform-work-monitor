@@ -4,3 +4,4 @@ __pycache__/
 *.pyc
 .streamlit/secrets.toml
 monitor_run.log
+brief_output/

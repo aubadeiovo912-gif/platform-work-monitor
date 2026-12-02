@@ -182,12 +182,18 @@ def connect(db=DB):
     con.row_factory = sqlite3.Row
     con.executescript('''
       CREATE TABLE IF NOT EXISTS articles (
-       id TEXT PRIMARY KEY, country TEXT NOT NULL, title TEXT NOT NULL, url TEXT NOT NULL,
-       source TEXT, published_utc TEXT, discovered_utc TEXT NOT NULL, summary TEXT,
+       id TEXT PRIMARY KEY, country TEXT NOT NULL, title TEXT NOT NULL, title_zh TEXT, url TEXT NOT NULL,
+       source TEXT, published_utc TEXT, discovered_utc TEXT NOT NULL, summary TEXT, summary_zh TEXT,
        topic TEXT, relevance INTEGER NOT NULL, status TEXT NOT NULL DEFAULT '自动发现',
        source_type TEXT NOT NULL DEFAULT '新闻/检索发现', query TEXT);
       CREATE INDEX IF NOT EXISTS ix_articles_date ON articles(published_utc);
       CREATE INDEX IF NOT EXISTS ix_articles_country ON articles(country);
+    ''')
+    _art_cols={r[1] for r in con.execute("PRAGMA table_info(articles)")}
+    for _col in ("title_zh", "summary_zh"):
+        if _col not in _art_cols:
+            con.execute(f"ALTER TABLE articles ADD COLUMN {_col} TEXT")
+    con.executescript('''
       CREATE TABLE IF NOT EXISTS runs (
        id INTEGER PRIMARY KEY AUTOINCREMENT, started_utc TEXT, finished_utc TEXT,
        sources_checked INTEGER, items_scanned INTEGER, items_accepted INTEGER,
@@ -412,6 +418,46 @@ def _make_session():
 def _clean(text, limit=2500):
     return re.sub(r'<[^>]+>', ' ', text or '').strip()[:limit]
 
+_TRANS_CACHE = {}
+_CJK_RE = re.compile(r'[\u4e00-\u9fff]')
+
+def translate_zh(text, max_len=480):
+    """容错英译中：Google gtx 优先、MyMemory 兜底。任何异常/超时/解析失败都返回 None，
+    调用方保留原文即可，绝不影响采集主流程；已是中文或无实质内容时跳过。结果进程内缓存。"""
+    if not text:
+        return None
+    t = _clean(text, max_len)
+    if len(t) < 2 or _CJK_RE.search(t):
+        return None
+    if t in _TRANS_CACHE:
+        return _TRANS_CACHE[t]
+    headers = {'User-Agent': USER_AGENT, 'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8'}
+    out = None
+    try:
+        r = requests.get('https://translate.googleapis.com/translate_a/single',
+                         params={'client': 'gtx', 'sl': 'auto', 'tl': 'zh-CN', 'dt': 't', 'q': t},
+                         headers=headers, timeout=(4, 7))
+        if r.status_code == 200:
+            segs = (r.json() or [None])[0] or []
+            cand = ''.join(seg[0] for seg in segs if seg and seg[0])
+            if cand and _CJK_RE.search(cand):
+                out = cand.strip()
+    except Exception:
+        out = None
+    if not out:
+        try:
+            r = requests.get('https://api.mymemory.translated.net/get',
+                             params={'q': t, 'langpair': 'en|zh-CN'},
+                             headers=headers, timeout=(4, 8))
+            if r.status_code == 200:
+                cand = ((r.json() or {}).get('responseData') or {}).get('translatedText')
+                if cand and _CJK_RE.search(cand):
+                    out = cand.strip()
+        except Exception:
+            out = None
+    _TRANS_CACHE[t] = out
+    return out
+
 # --------------------------------------------------------------------------- #
 # Ingestion
 # --------------------------------------------------------------------------- #
@@ -434,10 +480,12 @@ def ingest_article(con, item, started, cutoff, channel, source_type, qlabel, cou
     counts['items_accepted'] += 1
     uid = hashlib.sha256(url.encode()).hexdigest()[:24]
     if not dry_run:
+        title_zh = translate_zh(title)
+        summary_zh = translate_zh(summary) if summary else None
         cur = con.execute('''INSERT OR IGNORE INTO articles
-          (id,country,title,url,source,published_utc,discovered_utc,summary,topic,relevance,status,source_type,query)
-          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)''',
-          (uid, country, title, url, src, published, started, summary, topic, rel,
+          (id,country,title,title_zh,url,source,published_utc,discovered_utc,summary,summary_zh,topic,relevance,status,source_type,query)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)''',
+          (uid, country, title, title_zh, url, src, published, started, summary, summary_zh, topic, rel,
            '自动发现', source_type, qlabel))
         counts['items_inserted'] += max(cur.rowcount, 0)
     return True
