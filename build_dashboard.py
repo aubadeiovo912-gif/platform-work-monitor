@@ -223,6 +223,29 @@ body{font-family:'Noto Sans SC','DM Sans',system-ui,sans-serif;color:var(--ink);
 .rc-t{font-size:12.3px;font-weight:700;line-height:1.55;color:var(--ink)}
 .rc-m{font-size:10.5px;color:var(--muted);margin-top:3px;display:flex;gap:7px;flex-wrap:wrap}
 
+/* 最新动态（自动采集新闻） */
+.news-panel .sectionhead{margin-bottom:6px}
+.news-live{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:800;color:#d9731f;background:rgba(255,176,32,.16);border:1px solid rgba(224,169,46,.35);padding:3px 10px;border-radius:999px;letter-spacing:.04em}
+.news-live i{width:7px;height:7px;border-radius:50%;background:#ff7a45;box-shadow:0 0 0 0 rgba(255,122,69,.5);animation:pulse 1.8s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,122,69,.45)}70%{box-shadow:0 0 0 7px rgba(255,122,69,0)}100%{box-shadow:0 0 0 0 rgba(255,122,69,0)}}
+.news-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.news-card{position:relative;display:flex;flex-direction:column;gap:7px;padding:14px 15px 13px;border-radius:16px;background:linear-gradient(155deg,rgba(255,255,255,.78),rgba(255,250,241,.58));border:1px solid var(--line);overflow:hidden;transition:.18s}
+.news-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--rc)}
+.news-card:hover{transform:translateY(-2px);background:#fff;box-shadow:var(--soft-shadow)}
+.news-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:10.5px;color:var(--muted)}
+.news-badge{flex:none;font-family:'Fredoka';font-weight:700;font-size:10px;letter-spacing:.05em;color:var(--rc);background:color-mix(in srgb,var(--rc) 13%,#fff);border:1px solid color-mix(in srgb,var(--rc) 30%,#fff);padding:2px 8px;border-radius:999px}
+.news-date{font-family:'Fredoka';font-weight:600}
+.news-src{margin-left:auto;max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.news-title{font-size:13px;font-weight:800;line-height:1.55;color:var(--ink);text-decoration:none;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+a.news-title:hover{color:#d9731f}
+.news-sum{font-size:11.3px;line-height:1.62;color:var(--ink2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.news-foot{display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:2px}
+.news-topic{font-size:10px;font-weight:700;color:var(--ink2);background:rgba(122,72,30,.07);padding:2px 8px;border-radius:999px}
+.news-link{margin-left:auto;display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:800;color:#d9731f;text-decoration:none}
+.news-link svg{width:13px;height:13px}
+.news-more{margin-top:14px;display:flex;justify-content:center}
+@media(max-width:900px){.news-grid{grid-template-columns:1fr}}
+
 /* 覆盖矩阵 */
 .cover-table{width:100%;border-collapse:collapse;font-size:12.5px}
 .cover-table th{font-size:11px;color:var(--muted);font-weight:800;text-align:right;padding:8px 10px;border-bottom:1px solid var(--line)}
@@ -426,6 +449,15 @@ body{font-family:'Noto Sans SC','DM Sans',system-ui,sans-serif;color:var(--ink);
         </div>
       </div>
 
+      <div class="panel news-panel" style="margin-top:18px">
+        <div class="sectionhead" style="margin-top:0">
+          <div><h2>最新平台动态</h2><p>自动采集的六国新闻与行业报道，按发布时间倒序，点击标题查看原文</p></div>
+          <span class="news-live"><i></i>每日自动更新</span>
+        </div>
+        <div class="news-grid" id="news-grid"></div>
+        <div class="news-more"><button class="btn light" onclick="go('monitor')">查看全部采集资讯与运行日志<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></button></div>
+      </div>
+
       <div class="two-col-2">
         <div class="panel">
           <div class="sectionhead" style="margin-top:0"><div><h2>最新研究资料</h2><p>研究资料库中按发布日期倒序</p></div><button class="btn light" onclick="go('library')">进入资料库<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></button></div>
@@ -562,7 +594,7 @@ const all=[
  ...materials.map(x=>({...x,_type:'研究资料',group:mtypeGroup(x.material_type),date:x.published_date,title:x.title_zh,origTitle:x.title_original,summary:x.summary,source:x.publisher,url:x.url,country:x.country,topic:x.topic,mtype:x.material_type}))
 ];
 const $=id=>document.getElementById(id);
-function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function esc(s){return String(s??'').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function initSelect(id,vals){vals.forEach(v=>$(id).insertAdjacentHTML('beforeend',`<option>${esc(v)}</option>`))}
 function go(name){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id==='page-'+name));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===name));window.scrollTo({top:0,behavior:'smooth'});if(name==='library')renderLibrary();if(name==='timeline')renderTimeline();if(name==='monitor')renderMonitor();if(name==='compare')renderCompare()}
 document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
@@ -604,7 +636,22 @@ function renderOverview(){
    <h3>${c}</h3><div class="cc-num">${n}</div><div class="cc-stats"><span>研究资料 <b>${m}</b></span><span>信息源 <b>${s}</b></span></div>
    <div class="cc-bar"><i data-w="${100*n/max}"></i></div><span class="cc-go">进入时间轴 ${ic('arrow')}</span></button>`}).join('');
  requestAnimationFrame(()=>document.querySelectorAll('.country-card .cc-bar i').forEach(i=>i.style.width=i.dataset.w+'%'));
- renderTrend();renderTopicDonut();renderFeatured();renderRecent();renderCoverage();
+ renderTrend();renderTopicDonut();renderNews();renderFeatured();renderRecent();renderCoverage();
+}
+
+function renderNews(){
+ const box=$('news-grid');if(!box)return;
+ const list=arts.slice(0,8);
+ if(!list.length){box.innerHTML='<div class="empty" style="grid-column:1/-1">暂无自动采集新闻；每日采集任务运行后将在此展示。</div>';return}
+ box.innerHTML=list.map(x=>{const rc=CC[x.country]||'#f0932b';const d=(x.published_utc||x.discovered_utc||'').slice(0,10);
+  const title=x.title||'未命名资讯';const sum=(x.summary||'').replace(/\s+/g,' ').trim();
+  return `<article class="news-card" style="--rc:${rc}">
+   <div class="news-top"><span class="news-badge">${esc(CODE[x.country]||'REG')}</span><span class="news-date">${esc(d||'日期未标注')}</span><span class="news-src">${esc(x.source||'')}</span></div>
+   ${x.url?`<a class="news-title" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(title)}</a>`:`<div class="news-title">${esc(title)}</div>`}
+   ${sum?`<p class="news-sum">${esc(sum)}</p>`:''}
+   <div class="news-foot"><span class="news-topic">${esc(topicGroup(x.topic))}</span>
+   ${x.url?`<a class="news-link" href="${esc(x.url)}" target="_blank" rel="noopener">阅读原文 ${ic('ext')}</a>`:''}</div>
+  </article>`}).join('');
 }
 
 let trendGrain='year';
