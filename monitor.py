@@ -65,6 +65,7 @@ HOST_COUNTRY = {
     'bangkokpost.com': '泰国', 'khaosodenglish.com': '泰国', 'nationthailand.com': '泰国',
     'e.vnexpress.net': '越南', 'vietnamnews.vn': '越南', 'tuoitrenews.vn': '越南',
     'rappler.com': '菲律宾', 'inquirer.net': '菲律宾', 'philstar.com': '菲律宾', 'manilatimes.net': '菲律宾',
+    'bworldonline.com': '菲律宾',
     'cambodiadaily.com': '柬埔寨', 'khmertimeskh.com': '柬埔寨', 'phnompenhpost.com': '柬埔寨',
     'kpl.gov.la': '老挝', 'vientianetimes.org.la': '老挝',
     'irrawaddy.com': '缅甸', 'elevenmyanmar.com': '缅甸', 'mmtimes.com': '缅甸', 'mizzima.com': '缅甸',
@@ -96,6 +97,10 @@ PLATFORM_TERMS = [
     'platform-based worker', 'tài xế công nghệ', 'giao hàng', 'ไรเดอร์', 'คนขับ', 'manggagawa',
     'អ្នកដឹកជញ្ជូន', 'ຄົນຂັບ', 'အလုပ်သမား', 'แพลตฟอร์ม', 'nền tảng', 'paggawa', 'អ្នកបើកបរ', 'ແຮງງານ',
     'ပို့ဆောင်ရေး', 'delivery rider', '外卖骑手', '网约车司机', '骑手', '外卖员', '平台用工', '零工', '配送员',
+    'delivery service', 'delivery services', 'delivery sector', 'delivery platform',
+    'delivery network', 'delivery fleet', 'delivery startup', 'last-mile', 'last mile', 'on-demand',
+    'on demand', 'parcel delivery', 'express delivery', 'mobility platform', 'ride-hailing service',
+    'taxi app', 'food delivery app', 'gig platform', 'gig driver', '配送', '外卖', '网约车', '平台经济',
 ]
 LABOR_TERMS = [
     'labor', 'labour', 'worker', 'wage', 'salary', 'rights', 'law', 'regulat', 'policy', 'insurance',
@@ -107,27 +112,42 @@ LABOR_TERMS = [
     'အလုပ်သမားအခွင့်အရေး', '劳动', '劳工', '劳动者', '工资', '社保', '工会', '罢工', '算法', '抽成',
     '工伤', '职业安全', '集体协商', '就业', '权益', '补贴',
 ]
-USER_AGENT = 'PlatformWorkPolicyMonitor/5.3 (academic research; multi-channel RSS/API fetcher)'
+USER_AGENT = ('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 '
+              '(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36 '
+              'PlatformWorkMonitor/5.3 (academic research; public RSS/API fetcher)')
 
 # Verified direct RSS/Atom feeds (reachable & parsed during development).
 # Each entry: (feed_name, feed_url). Country keyed; '区域' applies region-wide.
 DIRECT_FEEDS = {
     '区域': [
         ('ASEAN 官方 RSS', 'https://asean.org/feed/'),
+        ('CNA 亚洲', 'https://www.channelnewsasia.com/rssfeeds/8395986'),
+        ('The Diplomat 东南亚', 'https://thediplomat.com/feed/'),
+        ('Rest of World 全球科技', 'https://restofworld.org/feed/'),
+        ('SCMP 亚洲', 'https://www.scmp.com/rss/91/feed'),
+        ('Al Jazeera 国际', 'https://www.aljazeera.com/xml/rss/all.xml'),
     ],
     '泰国': [
+        ('Bangkok Post 商业', 'https://www.bangkokpost.com/rss/data/business.xml'),
         ('Bangkok Post 头条', 'https://www.bangkokpost.com/rss/data/topstories.xml'),
         ('Khaosod English', 'https://www.khaosodenglish.com/feed/'),
     ],
     '越南': [
-        ('VnExpress English', 'https://e.vnexpress.net/rss/news.rss'),
+        ('VnExpress 商业', 'https://e.vnexpress.net/rss/business.rss'),
+        ('VnExpress 头条', 'https://e.vnexpress.net/rss/news.rss'),
+        ('Tuoi Tre News', 'https://tuoitrenews.vn/rss'),
     ],
     '菲律宾': [
-        ('Rappler', 'https://www.rappler.com/feed/'),
-        ('Inquirer', 'https://www.inquirer.net/feed'),
+        ('Rappler 商业', 'https://www.rappler.com/business/feed/'),
+        ('Rappler 头条', 'https://www.rappler.com/feed/'),
+        ('Inquirer 商业', 'https://business.inquirer.net/feed'),
+        ('Inquirer 头条', 'https://www.inquirer.net/feed'),
+        ('BusinessWorld 商业', 'https://www.bworldonline.com/feed/'),
+        ('Philstar 商业', 'https://www.philstar.com/rss/business'),
     ],
     '柬埔寨': [
         ('Cambodia Daily', 'https://www.cambodiadaily.com/feed/'),
+        ('Phnom Penh Post', 'https://www.phnompenhpost.com/rss'),
     ],
     '老挝': [],
     '缅甸': [
@@ -230,38 +250,60 @@ def classify(title, summary, host='', feed_country=None):
         return None, 0, '区域'
     # Reject pure crime / traffic-incident stories that merely mention a rider,
     # unless they carry labour-governance, safety or platform-economy signals.
-    crime_terms = ['assault', 'attacked', 'attack', 'killed', 'murder', 'executed', 'arrested',
-        'stabbed', 'shot', 'brawl', 'boxer', 'robbery', 'rape', 'violence', 'beaten', 'knife',
-        'gunshot', 'homicide', 'slain', '袭击', '殴打', '杀死', '遇害', '被捕', '持刀', '枪击',
-        '斗殴', '凶杀', '强奸', '抢劫', '暴力']
-    gov_terms = ['law', 'legislation', 'regulation', 'regulat', 'policy', 'ministry', 'government',
-        'parliament', 'bill', 'decree', 'license', 'licence', 'permit', 'court', 'ruling', 'legal',
-        'rights', 'union', 'strike', 'collective bargaining', 'wage', 'salary', 'minimum pay',
-        'commission', 'delivery fee', 'fare', 'insurance', 'social security', 'social protection',
-        'benefit', 'pension', 'injury', 'occupational', 'road safety', 'algorithm', 'deactivation',
-        'account ban', 'rating', 'dispatch', 'gig economy', 'platform economy', 'delivery platform',
-        'ride-hailing market', 'market share', 'competition', 'grab', 'shopee', 'foodpanda', 'line man',
-        'grabfood', 'gojek', 'employment status', 'independent contractor', 'labor dispute',
-        'labour dispute', 'protest', 'demonstration', 'rally', '劳动法', '工会', '罢工', '社保',
-        '工资', '抽成', '算法', '封号', '派单', '骑手立法', '劳动关系', '权益', '补贴', '保险',
-        '职业安全', '集体协商', '劳动争议', '抗议', '政策', '监管', '牌照', '法规', '法案',
-        '平台经济', '市场份额', '外卖市场', '网约车市场', 'ค่าจ้าง', 'กฎหมาย', 'ประกันสังคม',
-        'ประท้วง', 'bảo hiểm', 'luật lao động', 'đình công', 'sahod', 'karapatan']
+    crime_terms = ['assault', 'attacked', 'attack', 'killed', 'murder', 'murdered', 'executed', 'arrested',
+        'charged', 'charge with', 'convicted', 'sentenced', 'jailed', 'prison', 'stabbed', 'shot',
+        'shooting', 'brawl', 'boxer', 'robbery', 'robber', 'mugging', 'rape', 'violence', 'beaten',
+        'knife', 'gunshot', 'homicide', 'manslaughter', 'slain', 'death', 'dies', 'dead', 'fatal',
+        'crash', 'collision', 'ran over', 'hit by', 'kidnapped', 'body found', 'suspect', 'police said',
+        'police arrested', 'shabu', 'drug', 'drugs', 'narcotic', 'smuggl', 'contraband', 'seized',
+        'peddler', 'drug bust', 'meth', 'cocaine', 'heroin', 'marijuana', 'drug trafficking', 'fraud',
+        'scam', 'theft', 'stolen', '袭击', '殴打', '杀死', '遇害', '被捕', '持刀', '枪击', '斗殴',
+        '凶杀', '强奸', '抢劫', '暴力', '撞死', '身亡', '命案', '刑拘', '起诉', '毒品', '贩毒',
+        '吸毒', '诈骗', '盗窃', '失窃']
+    gov_terms = ['labor law', 'labour law', 'employment law', 'rider law', 'gig worker law',
+        'platform worker law', 'legislation', 'regulation', 'regulat', 'policy', 'ministry', 'government',
+        'parliament', 'bill', 'decree', 'license', 'licence', 'permit', 'labor court', 'labour court',
+        'industrial tribunal', 'employment tribunal', 'court rules', 'supreme court', 'constitutional court',
+        'unfair dismissal', 'wrongful dismissal', 'labor dispute', 'labour dispute', 'rights', 'union',
+        'strike', 'collective bargaining', 'collective agreement', 'wage', 'salary', 'minimum wage',
+        'minimum pay', 'living wage', 'commission', 'delivery fee', 'fare', 'insurance', 'social security',
+        'social protection', 'benefit', 'pension', 'injury', 'occupational', 'road safety', 'algorithm',
+        'deactivation', 'account ban', 'rating', 'dispatch', 'gig economy', 'platform economy',
+        'delivery platform', 'ride-hailing market', 'market share', 'competition', 'grab', 'shopee',
+        'foodpanda', 'line man', 'grabfood', 'gojek', 'employment status', 'independent contractor',
+        'protest', 'demonstration', 'rally', '劳动法', '工会', '罢工', '社保', '工资', '抽成', '算法',
+        '封号', '派单', '骑手立法', '劳动关系', '权益', '补贴', '保险', '职业安全', '集体协商',
+        '劳动争议', '抗议', '政策', '监管', '牌照', '法规', '法案', '平台经济', '市场份额',
+        '外卖市场', '网约车市场', 'ค่าจ้าง', 'กฎหมาย', 'ประกันสังคม', 'ประท้วง', 'bảo hiểm',
+        'luật lao động', 'đình công', 'sahod', 'karapatan']
     if any(t in text for t in crime_terms) and not any(t in text for t in gov_terms):
         return None, 0, '区域'
     l_hits = [t for t in LABOR_TERMS if t in text]
     country = resolve_country(text, host, feed_country)
     strong_platform = any(t in text for t in
-                          ['rider', 'gig', 'delivery', 'ride-hailing', 'platform worker', 'courier',
-                           '骑手', '外卖', '网约车', '零工', '配送'])
+                          ['rider', 'gig', 'food delivery', 'delivery rider', 'delivery driver',
+                           'delivery app', 'delivery service', 'delivery platform', 'ride-hailing',
+                           'ride hailing', 'platform worker', 'courier', 'on-demand', 'e-hailing',
+                           'motorcycle taxi', '骑手', '外卖', '网约车', '零工', '配送员', '配送'])
     if l_hits:
         rel = 3
     elif country != '区域' and strong_platform:
         rel = 2
-    elif strong_platform and any(t in text for t in ['platform', '平台', 'app']):
+    elif strong_platform and any(t in text for t in ['platform', '平台', 'app', 'grab', 'shopee', 'foodpanda', 'gojek']):
         rel = 2
     else:
         return None, 0, country
+    # Unattributed / region-wide items must carry a clear platform-labour signal;
+    # country-local feeds stay broad to capture national platform news.
+    if country == '区域':
+        regional_ok = any(t in text for t in ['rider', 'gig', 'ride-hailing', 'ride hailing',
+            'platform worker', 'food delivery', 'delivery rider', 'delivery driver', 'delivery app',
+            'e-hailing', 'motorcycle taxi', 'courier', 'grab', 'shopee', 'foodpanda', 'gojek',
+            'gig economy', 'platform economy', 'delivery platform', 'labor', 'labour', 'worker',
+            'wage', 'union', 'insurance', 'algorithm', 'commission', 'social security', 'strike',
+            'regulation', '骑手', '外卖', '网约车', '零工', '平台', '配送员', '工会', '社保', '工资'])
+        if not regional_ok:
+            return None, 0, '区域'
     scored = {name: sum(1 for t in terms if t in text) for name, terms in ISSUES.items()}
     topic = max(scored, key=scored.get) if any(scored.values()) else '其他平台劳动'
     return topic, rel, country
@@ -338,14 +380,20 @@ def gnews_queries(country, days, domains=None):
     en = COUNTRIES[country]['en']
     native = COUNTRIES[country]['native']
     win = 'when:30d'  # wide GNews window; local cutoff + global URL dedup handle daily increments
+    platform = ('"delivery rider" OR "delivery driver" OR "ride-hailing driver" OR "ride hailing" OR '
+                '"gig worker" OR "platform worker" OR "food delivery" OR "motorcycle taxi" OR "gig economy" OR '
+                '"delivery app" OR "e-hailing" OR courier')
     qs = [
-        f'({en}) ("delivery rider" OR "ride-hailing driver" OR "gig worker" OR "platform worker" OR "food delivery") '
-        f'(labor OR labour OR wage OR insurance OR law OR strike OR union OR algorithm OR safety OR social security) {win}',
-        f'({native}) ({en}) (rider OR platform OR worker OR labor OR policy OR insurance) {win}',
+        # Wide recall: country + platform terms only; classify() does relevance filtering.
+        f'({en}) ({platform}) {win}',
+        # Precise labour-governance query.
+        f'({en}) ({platform}) (labor OR labour OR wage OR insurance OR law OR strike OR union OR algorithm OR safety OR social security OR regulation) {win}',
+        # Native-language recall.
+        f'({native}) ({en}) (rider OR platform OR worker OR labor OR policy OR insurance OR delivery) {win}',
     ]
     if domains:
         dq = ' OR '.join('site:' + d for d in domains[:8])
-        qs.append(f'({dq}) ({en}) (platform worker OR delivery rider OR ride hailing OR labour OR social security OR labor law) {win}')
+        qs.append(f'({dq}) ({en}) ({platform}) {win}')
     return qs
 
 def gnews_url(query):
