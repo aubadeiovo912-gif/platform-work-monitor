@@ -156,7 +156,7 @@ body{font-family:'Noto Sans SC','DM Sans',system-ui,sans-serif;color:var(--ink);
 .cc-ico{width:20px;height:20px;opacity:.85}
 .country-card h3{margin:11px 0 2px;font-size:16px;font-weight:900}
 .country-card .cc-num{font-family:'Fredoka',sans-serif;font-size:30px;font-weight:700;line-height:1}
-.country-card .cc-sub{font-size:10.5px;opacity:.9;margin-top:5px}
+.country-card .cc-sub{font-size:10.5px;opacity:.92;margin-top:6px;line-height:1.5;font-weight:700;white-space:normal}
 .country-card .cc-bar{height:6px;border-radius:6px;background:rgba(255,255,255,.28);margin-top:11px;overflow:hidden}
 .country-card .cc-bar i{display:block;height:100%;background:#fff;border-radius:6px;width:0;transition:width .9s cubic-bezier(.2,.8,.2,1)}
 .country-card .cc-go{font-size:10.5px;opacity:.92;margin-top:9px;display:flex;align-items:center;gap:4px}
@@ -638,7 +638,7 @@ a.news-title:hover{color:#d9731f}
           <strong id="m-materials">0</strong><small>论文 · 报告 · 法律 · 新闻 · 政策事件</small></div>
       </div>
 
-      <div class="sectionhead"><div><h2>六国概览</h2><p>按已收录研究资料数量统计，点击卡片进入该国时间轴</p></div></div>
+      <div class="sectionhead"><div><h2>六国概览</h2><p>按六国收录条目总量统计（研究资料 · 新闻动态 · 政策事件，不含区域层面条目），点击卡片进入该国时间轴</p></div></div>
       <div class="country-grid" id="country-grid"></div>
 
       <div class="two-col">
@@ -683,7 +683,7 @@ a.news-title:hover{color:#d9731f}
       </div>
 
       <div class="panel" style="margin-top:18px">
-        <div class="sectionhead" style="margin-top:0"><div><h2>六国覆盖与相关法律</h2><p>研究资料、历史事件、信息源与相关法律条目的收录规模；点击国家或法律数查看该国法律原文</p></div>
+        <div class="sectionhead" style="margin-top:0"><div><h2>六国覆盖与相关法律</h2><p>收录总量为研究资料 · 新闻动态 · 政策事件之和；其后为各分类规模与相关法律条目，点击国家或法律数查看该国法律原文</p></div>
           <button class="btn light" onclick="go('legal')">相关法律<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></button></div>
         <div style="overflow-x:auto"><table class="cover-table" id="cover-table"></table></div>
       </div>
@@ -879,13 +879,14 @@ function countUp(el,target){const t0=performance.now(),dur=950;function step(t){
 
 function renderOverview(){
  countUp($('m-countries'),6);countUp($('m-materials'),all.length);
- const max=Math.max(...countries.map(c=>materials.filter(x=>x.country===c).length),1);
- $('country-grid').innerHTML=countries.map(c=>{const m=materials.filter(x=>x.country===c).length;const e=ev.filter(x=>x.country===c).length;const s=sources.filter(x=>x.country===c).length;
+ const countryAll=c=>all.filter(x=>x.country===c).length;
+ const max=Math.max(...countries.map(countryAll),1);
+ $('country-grid').innerHTML=countries.map(c=>{const m=materials.filter(x=>x.country===c).length;const a=arts.filter(x=>x.country===c).length;const e=ev.filter(x=>x.country===c).length;const t=m+a+e;const s=sources.filter(x=>x.country===c).length;
   return `<button class="country-card" style="--cc:${CC[c]}" onclick="filterCountry('${c}')">
    <div class="cc-top"><span class="cc-badge">${CODE[c]}</span><span class="cc-ico">${ic('pin')}</span></div>
-   <h3>${c}</h3><div class="cc-num">${m}</div><div class="cc-sub">研究资料</div>
+   <h3>${c}</h3><div class="cc-num">${t}</div><div class="cc-sub">研究${m} · 新闻${a} · 事件${e}</div>
    <div class="cc-stats"><span>信息源 <b>${s}</b></span><span>历史事件 <b>${e}</b></span></div>
-   <div class="cc-bar"><i data-w="${100*m/max}"></i></div><span class="cc-go">进入时间轴 ${ic('arrow')}</span></button>`}).join('');
+   <div class="cc-bar"><i data-w="${100*t/max}"></i></div><span class="cc-go">进入时间轴 ${ic('arrow')}</span></button>`}).join('');
  requestAnimationFrame(()=>document.querySelectorAll('.country-card .cc-bar i').forEach(i=>i.style.width=i.dataset.w+'%'));
  renderTrend();renderTopicDonut();renderNews();renderFeatured();renderRecent();renderCoverage();
 }
@@ -1055,12 +1056,14 @@ function goLegal(c){legalCountry=c||'全部';go('legal');renderLegal()}
 
 function renderCoverage(){
  const legalN=c=>legalItems().filter(x=>x.country===c).length;
- const rows=countries.map(c=>{const e=ev.filter(x=>x.country===c).length,m=materials.filter(x=>x.country===c).length,s=sources.filter(x=>x.country===c).length,l=legalN(c);return{c,e,m,s,l}});
- const maxE=Math.max(1,...rows.map(r=>r.e)),maxM=Math.max(1,...rows.map(r=>r.m)),maxS=Math.max(1,...rows.map(r=>r.s)),maxL=Math.max(1,...rows.map(r=>r.l));
- $('cover-table').innerHTML=`<thead><tr><th>国家</th><th>研究资料</th><th>历史事件</th><th>信息源</th><th>相关法律</th></tr></thead><tbody>`+
+ const rows=countries.map(c=>{const e=ev.filter(x=>x.country===c).length,m=materials.filter(x=>x.country===c).length,a=arts.filter(x=>x.country===c).length,s=sources.filter(x=>x.country===c).length,l=legalN(c);return{c,e,m,a,s,l,t:m+a+e}});
+ const maxT=Math.max(1,...rows.map(r=>r.t)),maxE=Math.max(1,...rows.map(r=>r.e)),maxM=Math.max(1,...rows.map(r=>r.m)),maxS=Math.max(1,...rows.map(r=>r.s)),maxL=Math.max(1,...rows.map(r=>r.l));
+ $('cover-table').innerHTML=`<thead><tr><th>国家</th><th>收录总量</th><th>研究资料</th><th>新闻动态</th><th>历史事件</th><th>信息源</th><th>相关法律</th></tr></thead><tbody>`+
  rows.map(r=>`<tr>
   <td><span class="cname" style="--rc:${CC[r.c]}" onclick="goLegal('${r.c}')" title="查看${r.c}相关法律"><i></i>${r.c}</span></td>
+  <td><b>${r.t}</b><span class="mini-track" style="--rc:${CC[r.c]}"><i style="width:${100*r.t/maxT}%"></i></span></td>
   <td>${r.m}<span class="mini-track" style="--rc:${CC[r.c]}"><i style="width:${100*r.m/maxM}%"></i></span></td>
+  <td>${r.a}</td>
   <td>${r.e}<span class="mini-track" style="--rc:${CC[r.c]}"><i style="width:${100*r.e/maxE}%"></i></span></td>
   <td>${r.s}<span class="mini-track" style="--rc:${CC[r.c]}"><i style="width:${100*r.s/maxS}%"></i></span></td>
   <td><span class="legal-num" onclick="goLegal('${r.c}')" title="查看${r.c}相关法律">${r.l}</span><span class="mini-track" style="--rc:${CC[r.c]}"><i style="width:${100*r.l/maxL}%"></i></span></td>
