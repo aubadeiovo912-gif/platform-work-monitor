@@ -1,7 +1,25 @@
+# Python
 __pycache__/
 .pytest_cache/
 .venv/
 *.pyc
+
+# 本地运行产物与密钥
 .streamlit/secrets.toml
 monitor_run.log
 brief_output/
+
+# macOS / 系统杂项
+.DS_Store
+**/.DS_Store
+
+# 本地旧版快照与一次性启动脚本（不进入公开仓库，文件仍保留在本机）
+/app.py
+/Mac启动.command
+/Windows启动.bat
+/打开看板.html
+/平台之下_东南亚观察站_V4.0.html
+/平台之下_东南亚观察站_V4.2.html
+/V4.0_P0_资料扩充与自动监测.md
+/V4.0_迭代记录.md
+/data/user_materials_original.md
