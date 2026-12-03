@@ -31,6 +31,11 @@ materials = q("SELECT * FROM materials ORDER BY published_date DESC")
 sources = q("SELECT * FROM source_registry WHERE active=1 ORDER BY country, priority DESC") or \
           q("SELECT * FROM source_registry ORDER BY country")
 runs = q("SELECT * FROM runs ORDER BY id DESC LIMIT 30")
+last_collect = None
+for _r in runs:
+    if _r.get("finished_utc"):
+        last_collect = _r["finished_utc"]
+        break
 con.close()
 
 map_path = ROOT / "assets" / "sea-map-full.svg"
@@ -42,6 +47,7 @@ payload = {
     "events": events, "articles": articles, "materials": materials,
     "sources": sources, "runs": [],
     "built": datetime.now(timezone.utc).isoformat(),
+    "last_collect": last_collect,
 }
 data_json = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
 map_json = json.dumps(map_svg, ensure_ascii=False)
@@ -165,6 +171,7 @@ body{font-family:'Noto Sans SC','DM Sans',system-ui,sans-serif;color:var(--ink);
 .donut-legend div{display:flex;align-items:center;gap:8px}
 .donut-legend i{width:11px;height:11px;border-radius:4px;flex:none}
 .donut-legend b{margin-left:auto;font-family:'Fredoka';color:var(--ink)}
+.donut-note{margin-top:12px;font-size:11px;color:var(--muted);line-height:1.6;border-top:1px dashed var(--line);padding-top:9px}
 .chart-note{font-size:10.5px;color:var(--muted);margin-top:10px;line-height:1.6}
 .chart-scroll{overflow-x:auto;overflow-y:hidden;padding-bottom:6px;-webkit-overflow-scrolling:touch}
 .chart-scroll::-webkit-scrollbar{height:8px}
@@ -347,6 +354,9 @@ a.news-title:hover{color:#d9731f}
 .mon-stat label{font-size:11px;color:var(--muted);font-weight:700;display:flex;align-items:center;gap:7px}
 .mon-stat label svg{width:14px;height:14px;color:var(--th)}
 .mon-stat strong{font-family:'Fredoka';font-size:30px;color:var(--ink);display:block;margin-top:5px}
+.mon-updated{display:flex;align-items:center;gap:8px;margin:-4px 2px 14px;font-size:12px;color:var(--muted);font-weight:600}
+.mon-updated .dot{width:7px;height:7px;border-radius:50%;background:#3aa76d;box-shadow:0 0 0 3px rgba(58,167,109,.16);flex:none}
+.mon-updated b{color:var(--ink);font-weight:800;font-variant-numeric:tabular-nums}
 .source-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(252px,1fr));gap:13px}
 .source-card{background:rgba(255,255,255,.68);border:1px solid var(--line);border-radius:16px;padding:15px 17px;transition:.18s}
 .source-card:hover{background:#fff;transform:translateY(-3px);box-shadow:var(--soft-shadow)}
@@ -624,8 +634,8 @@ a.news-title:hover{color:#d9731f}
           <label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>覆盖国家</label>
           <strong id="m-countries">0</strong><small>泰国 · 越南 · 菲律宾 · 柬埔寨 · 老挝 · 缅甸</small></div>
         <div class="metric m2"><span class="m-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg></span>
-          <label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>研究资料总量</label>
-          <strong id="m-materials">0</strong><small>论文 · 报告 · 相关法律 · 新闻动态</small></div>
+          <label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>收录条目总量</label>
+          <strong id="m-materials">0</strong><small>论文 · 报告 · 法律 · 新闻 · 政策事件</small></div>
       </div>
 
       <div class="sectionhead"><div><h2>六国概览</h2><p>按已收录研究资料数量统计，点击卡片进入该国时间轴</p></div></div>
@@ -646,8 +656,9 @@ a.news-title:hover{color:#d9731f}
           <div class="chart-note" id="trend-note"></div>
         </div>
         <div class="panel">
-          <div class="sectionhead" style="margin-top:0"><div><h2>研究议题分布</h2><p>事件与研究资料按议题归并</p></div></div>
+          <div class="sectionhead" style="margin-top:0"><div><h2>研究议题分布</h2><p>研究资料 · 新闻动态 · 政策事件按议题归并</p></div></div>
           <div class="donut-wrap"><div id="topic-donut"></div><div class="donut-legend" id="topic-legend"></div></div>
+          <div class="donut-note" id="topic-note"></div>
         </div>
       </div>
 
@@ -720,6 +731,7 @@ a.news-title:hover{color:#d9731f}
         <div class="mon-stat"><label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>登记信息源</label><strong id="mon-sources">0</strong></div>
         <div class="mon-stat"><label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0V6a2 2 0 0 1 2-2"/></svg>候选资讯</label><strong id="mon-count">0</strong></div>
       </div>
+      <div class="mon-updated" id="mon-updated"></div>
       <div class="sectionhead"><div><h2>监测信息源目录</h2><p>当前登记的官方机构、国际组织、研究机构与本土媒体</p></div></div>
       <div class="source-grid" id="source-list"></div>
       <div class="sectionhead"><div><h2>最新动态候选</h2><p>自动采集的公开新闻线索</p></div></div>
@@ -866,7 +878,7 @@ document.addEventListener('mousedown',e=>{if(!e.target.closest('.searchbox'))gdd
 function countUp(el,target){const t0=performance.now(),dur=950;function step(t){const p=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-p,3);el.textContent=Math.round(target*e);if(p<1)requestAnimationFrame(step)}requestAnimationFrame(step)}
 
 function renderOverview(){
- countUp($('m-countries'),6);countUp($('m-materials'),materials.length);
+ countUp($('m-countries'),6);countUp($('m-materials'),all.length);
  const max=Math.max(...countries.map(c=>materials.filter(x=>x.country===c).length),1);
  $('country-grid').innerHTML=countries.map(c=>{const m=materials.filter(x=>x.country===c).length;const e=ev.filter(x=>x.country===c).length;const s=sources.filter(x=>x.country===c).length;
   return `<button class="country-card" style="--cc:${CC[c]}" onclick="filterCountry('${c}')">
@@ -934,6 +946,7 @@ function renderTopicDonut(){
  let off=0,circles='';entries.forEach(([k,v],i)=>{const len=v/total*C;circles+=`<circle class="donut-seg" data-i="${i}" cx="70" cy="70" r="${R}" fill="none" stroke="${cols[i%cols.length]}" stroke-width="16" stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-off}" transform="rotate(-90 70 70)"/>`;off+=len});
  $('topic-donut').innerHTML=`<svg width="140" height="140" viewBox="0 0 140 140" style="overflow:visible">${circles}<text x="70" y="66" text-anchor="middle" font-family="Fredoka" font-size="26" font-weight="700" fill="#3d2b22">${all.length}</text><text x="70" y="86" text-anchor="middle" font-size="10" fill="#9a8474">条目</text></svg><div id="donut-tip"></div>`;
  $('topic-legend').innerHTML=entries.map(([k,v],i)=>`<div data-i="${i}"><i style="background:${cols[i%cols.length]}"></i><span>${esc(k)}</span><b>${v}</b></div>`).join('');
+ const __tn=$('topic-note');if(__tn)__tn.textContent=`全部条目 ${all.length} = 研究资料 ${materials.length} + 新闻动态 ${arts.length} + 政策事件 ${ev.length}`;
  const tip=$('donut-tip'),segs=$('topic-donut').querySelectorAll('.donut-seg');
  function hl(i,on){const c=segs[i];if(c)c.setAttribute('stroke-width',on?20:16)}
  function jump(k){go('library');$('lib-topic').value=k;renderLibrary()}
@@ -1086,6 +1099,14 @@ function renderTimeline(){
 
 function renderMonitor(){
  $('mon-sources').textContent=sources.length;$('mon-count').textContent=arts.length;
+ const __lc=DATA.last_collect||DATA.built;
+ const __lu=$('mon-updated');
+ if(__lu){
+   if(__lc){const __d=new Date(__lc),__p=n=>String(n).padStart(2,'0');
+     const __ts=`${__d.getFullYear()}-${__p(__d.getMonth()+1)}-${__p(__d.getDate())} ${__p(__d.getHours())}:${__p(__d.getMinutes())}`;
+     __lu.innerHTML=`<span class="dot"></span>最近自动采集更新：<b>${__ts}</b><span>· 每日云端自动抓取，时间为你所在时区</span>`;
+   }else{__lu.innerHTML=`<span class="dot"></span>每日云端自动采集`;}
+ }
  $('source-list').innerHTML=sources.map(x=>{const rc=CC[x.country]||'#f0932b';
   return `<article class="source-card"><h3><span class="s-ico">${ic('source')}</span>${esc(x.source_name)}</h3>
   <div class="meta"><span class="chip c-country" style="--rc:${rc}">${esc(x.country)}</span><span class="chip">${esc(x.source_type)}</span>${(x.priority&&x.priority!=='待评估')?`<span class="chip c-kind">${esc(x.priority)}</span>`:''}</div>
