@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS source_registry (
 """)
 # Preserve imported provenance columns when seeding a clean GitHub Actions database.
 existing={x[1] for x in con.execute("PRAGMA table_info(materials)")}
-for col in ["original_row_id","contributor","original_category","original_format","original_comment","import_batch","date_precision","enact_date","effective_date","revision_status"]:
+for col in ["original_row_id","contributor","original_category","original_format","original_comment","import_batch","date_precision","enact_date","effective_date","revision_status","source_url"]:
     if col not in existing:
         con.execute(f"ALTER TABLE materials ADD COLUMN {col} TEXT")
 
@@ -37,8 +37,8 @@ materials_csv=ROOT/"research_materials.csv"
 n_mat=0
 if materials_csv.exists():
     for r in rows(materials_csv):
-        cols=["material_id","country","title_zh","title_original","material_type","topic","published_date","publisher","url","summary","verification_status","evidence_level","added_utc","original_row_id","contributor","original_category","original_format","original_comment","import_batch","date_precision","enact_date","effective_date","revision_status"]
-        nullable={"title_original","published_date","original_row_id","contributor","original_category","original_format","original_comment","import_batch","date_precision","enact_date","effective_date","revision_status"}
+        cols=["material_id","country","title_zh","title_original","material_type","topic","published_date","publisher","url","summary","verification_status","evidence_level","added_utc","original_row_id","contributor","original_category","original_format","original_comment","import_batch","date_precision","enact_date","effective_date","revision_status","url_en","source_url"]
+        nullable={"title_original","published_date","original_row_id","contributor","original_category","original_format","original_comment","import_batch","date_precision","enact_date","effective_date","revision_status","url_en","source_url"}
         vals=[(r.get(k,"") or None) if k in nullable else (r.get(k,"") or "") for k in cols]
         if not vals[12]: vals[12]=datetime.now(timezone.utc).isoformat()
         con.execute(f"INSERT OR IGNORE INTO materials ({','.join(cols)}) VALUES ({','.join('?' for _ in cols)})",vals)
