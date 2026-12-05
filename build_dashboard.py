@@ -1023,11 +1023,6 @@ function legalCard(x){
  </div>`:'';
  const note=(x.original_comment&&x.original_comment.trim()&&x.original_comment!==x.summary)?`<details class="legal-note"><summary>备注与核查说明</summary><p>${esc(x.original_comment)}</p></details>`:'';
  const cat=(x.original_category&&x.original_category!==x.material_type)?`<span class="legal-src">${esc(x.original_category)}</span>`:'';
- const srcLine=x.source_url
-   ?`<a class="legal-url-line" href="${esc(x.source_url)}" target="_blank" rel="noopener" title="${esc(x.source_url)}">原始来源 · ${esc(legalHost(x.source_url))}</a>`
-   :(x.url&&/^https?:\/\//i.test(x.url)
-       ?`<a class="legal-url-line" href="${esc(x.url)}" target="_blank" rel="noopener" title="${esc(x.url)}">${esc(legalHost(x.url))}</a>`
-       :(x.url?`<a class="legal-url-line" href="${esc(x.url)}" target="_blank" rel="noopener" title="${esc(x.url)}">站内托管 · 原文 PDF</a>`:''));
  return `<article class="legal-item" style="--rc:${rc}">
   <div class="legal-date">${esc(d)}<small>${esc(/^\d{4}-\d{2}$/.test(d)?yr:'')}</small></div>
   <div class="legal-body">
@@ -1041,7 +1036,7 @@ function legalCard(x){
   <div class="legal-go-group">
     ${x.url?`<a class="legal-go" href="${esc(x.url)}" target="_blank" rel="noopener">原文 ${ic('ext')}</a>`:'<span class="legal-go nolink">暂无原文</span>'}
     ${x.url_en?`<a class="legal-go legal-go-en" href="${esc(x.url_en)}" target="_blank" rel="noopener">英文译本 ${ic('ext')}</a>`:''}
-    ${srcLine}
+    ${x.url?`<a class="legal-url-line" href="${esc(x.url)}" target="_blank" rel="noopener" title="${esc(x.url)}">${esc(legalHost(x.url))}</a>`:''}
     ${x.url_en?`<a class="legal-url-line" href="${esc(x.url_en)}" target="_blank" rel="noopener" title="${esc(x.url_en)}">${esc(legalHost(x.url_en))}（英）</a>`:''}
   </div>
  </article>`;
